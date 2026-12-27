@@ -56,6 +56,9 @@ String formatRelative(DateTime? date) {
   return formatDate(local);
 }
 
+/// The Dopllon brand mark, presented on a Material tonal tile.
+///
+/// [showShadow] maps to Material elevation instead of a hand-drawn shadow.
 class DopllonLogo extends StatelessWidget {
   const DopllonLogo({
     super.key,
@@ -70,32 +73,38 @@ class DopllonLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final corner = radius ?? size * 0.28;
-    return Container(
-      width: size,
-      height: size,
-      padding: EdgeInsets.all(size * 0.055),
-      decoration: BoxDecoration(
-        color: Colors.white,
+    return Material(
+      color: scheme.surfaceContainerHighest,
+      elevation: showShadow ? 2 : 0,
+      shadowColor: scheme.shadow,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(corner),
-        boxShadow: showShadow
-            ? [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.20),
-                  blurRadius: size * 0.35,
-                  offset: Offset(0, size * 0.12),
-                ),
-              ]
-            : null,
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(corner * 0.72),
-        child: Image.asset(kLogoAsset, fit: BoxFit.contain),
+      clipBehavior: Clip.antiAlias,
+      child: SizedBox.square(
+        dimension: size,
+        child: Padding(
+          padding: EdgeInsets.all(size * 0.055),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(corner * 0.72),
+            child: Image.asset(kLogoAsset, fit: BoxFit.contain),
+          ),
+        ),
       ),
     );
   }
 }
 
+/// A Material 3 [Card] with built-in content padding and optional tap handling.
+///
+/// [color] overrides the default tonal `surfaceContainerLow` fill, [shadow]
+/// selects between a level-1 elevated card and a flat tonal card, and
+/// [borderColor] adds an optional outline. The [gradient] parameter is kept
+/// for source compatibility but ignored: Material 3 cards use tonal fills
+/// instead of decorative gradients.
 class SurfaceCard extends StatelessWidget {
   const SurfaceCard({
     super.key,
@@ -121,54 +130,34 @@ class SurfaceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final borderRadius = BorderRadius.circular(radius);
-    final decoration = BoxDecoration(
-      color: gradient == null ? (color ?? scheme.surface) : null,
-      gradient: gradient,
-      borderRadius: borderRadius,
-      border: gradient == null
-          ? Border.all(
-              color:
-                  borderColor ?? scheme.outlineVariant.withValues(alpha: 0.85),
-            )
-          : null,
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(radius),
+      side: borderColor == null
+          ? BorderSide.none
+          : BorderSide(color: borderColor!),
     );
-    Widget content = Padding(padding: padding, child: child);
-    if (onTap != null) {
-      content = InkWell(
-        onTap: onTap,
-        borderRadius: borderRadius,
-        child: content,
-      );
-    }
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: borderRadius,
-        boxShadow: shadow
-            ? [
-                BoxShadow(
-                  color: Colors.black.withValues(
-                    alpha: Theme.of(context).brightness == Brightness.dark
-                        ? 0.20
-                        : 0.04,
-                  ),
-                  blurRadius: 14,
-                  offset: const Offset(0, 4),
-                ),
-              ]
-            : const [],
-      ),
-      child: ClipRRect(
-        borderRadius: borderRadius,
-        child: Material(
-          color: Colors.transparent,
-          child: Ink(decoration: decoration, child: content),
-        ),
-      ),
+    final content = Padding(padding: padding, child: child);
+    return Card(
+      margin: EdgeInsets.zero,
+      elevation: shadow ? 1 : 0,
+      color: color ?? scheme.surfaceContainerLow,
+      shadowColor: scheme.shadow,
+      surfaceTintColor: Colors.transparent,
+      shape: shape,
+      clipBehavior: Clip.antiAlias,
+      child: onTap == null
+          ? content
+          : InkWell(onTap: onTap, customBorder: shape, child: content),
     );
   }
 }
 
+/// A compact, non-interactive Material chip used for status metadata.
+///
+/// [dense] uses the small label style and a tighter visual density while
+/// preserving the Material 3 chip shape and ink-free surface. [background]
+/// and [foreground] override the neutral `surfaceContainerHigh` default when
+/// a semantic tone is needed.
 class StatusPill extends StatelessWidget {
   const StatusPill(
     this.label, {
@@ -187,39 +176,39 @@ class StatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final bg = background ?? scheme.surfaceContainerHigh;
     final fg =
         foreground ??
         (background == null ? scheme.onSurfaceVariant : scheme.onSurface);
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: dense ? 7 : 9,
-        vertical: dense ? 3 : 4,
+    final iconSize = dense ? 12.0 : 14.0;
+    final labelStyle =
+        (dense ? theme.textTheme.labelSmall : theme.textTheme.labelMedium)
+            ?.copyWith(color: fg, fontWeight: FontWeight.w600, height: 1.2);
+    return Chip(
+      label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+      labelStyle: labelStyle,
+      labelPadding: EdgeInsets.only(
+        left: icon == null ? 0 : (dense ? 3 : 4),
+        right: 0,
       ),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: dense ? 12 : 14, color: fg),
-            SizedBox(width: dense ? 4 : 6),
-          ],
-          Text(
-            label,
-            style: TextStyle(
-              color: fg,
-              fontSize: dense ? 10.5 : 11.5,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.1,
-              height: 1.2,
-            ),
-          ),
-        ],
-      ),
+      avatar: icon == null ? null : Icon(icon, size: iconSize, color: fg),
+      avatarBoxConstraints: icon == null
+          ? null
+          : BoxConstraints.tightFor(width: iconSize, height: iconSize),
+      backgroundColor: bg,
+      side: BorderSide.none,
+      shape: const StadiumBorder(),
+      elevation: 0,
+      shadowColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      padding: EdgeInsets.symmetric(horizontal: dense ? 7 : 9, vertical: 0),
+      visualDensity: dense
+          ? const VisualDensity(vertical: -4)
+          : VisualDensity.standard,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      clipBehavior: Clip.antiAlias,
     );
   }
 }
@@ -238,7 +227,8 @@ class PageHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -248,20 +238,17 @@ class PageHeader extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: TextStyle(
+                style: theme.textTheme.headlineMedium?.copyWith(
                   color: scheme.onSurface,
-                  fontSize: 28,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.6,
+                  fontWeight: FontWeight.w600,
                   height: 1.15,
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Text(
                 subtitle,
-                style: TextStyle(
+                style: theme.textTheme.bodyMedium?.copyWith(
                   color: scheme.onSurfaceVariant,
-                  fontSize: 13.5,
                   height: 1.5,
                 ),
               ),
@@ -270,7 +257,7 @@ class PageHeader extends StatelessWidget {
         ),
         if (trailing != null) ...[
           const SizedBox(width: 16),
-          Padding(padding: const EdgeInsets.only(top: 4), child: trailing!),
+          Padding(padding: const EdgeInsets.only(top: 2), child: trailing!),
         ],
       ],
     );
@@ -291,7 +278,8 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -301,20 +289,17 @@ class SectionHeader extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: TextStyle(
+                style: theme.textTheme.titleMedium?.copyWith(
                   color: scheme.onSurface,
-                  fontSize: 17,
                   fontWeight: FontWeight.w600,
-                  letterSpacing: -0.1,
                 ),
               ),
               if (subtitle != null) ...[
                 const SizedBox(height: 4),
                 Text(
                   subtitle!,
-                  style: TextStyle(
+                  style: theme.textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
-                    fontSize: 12.5,
                     height: 1.45,
                   ),
                 ),
@@ -328,6 +313,10 @@ class SectionHeader extends StatelessWidget {
   }
 }
 
+/// A tonal informational banner built from a Material [Card].
+///
+/// [accent] tints the leading icon badge for semantic emphasis; when omitted
+/// the banner uses the primary container role from the active color scheme.
 class InfoBanner extends StatelessWidget {
   const InfoBanner({
     super.key,
@@ -344,59 +333,71 @@ class InfoBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: scheme.surface,
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final badgeColor = accent == null
+        ? scheme.primaryContainer
+        : accent!.withValues(alpha: 0.14);
+    final badgeForeground = accent ?? scheme.onPrimaryContainer;
+    return Card(
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      color: scheme.surfaceContainerLow,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.72),
-        ),
+        side: BorderSide(color: scheme.outlineVariant),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerHigh,
-              borderRadius: BorderRadius.circular(9),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Material(
+              color: badgeColor,
+              shape: const CircleBorder(),
+              clipBehavior: Clip.antiAlias,
+              child: SizedBox.square(
+                dimension: 40,
+                child: Icon(icon, color: badgeForeground, size: 20),
+              ),
             ),
-            child: Icon(icon, color: scheme.onSurfaceVariant, size: 19),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    color: scheme.onSurface,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13.5,
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: scheme.onSurface,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  message,
-                  style: TextStyle(
-                    color: scheme.onSurfaceVariant,
-                    fontSize: 12.5,
-                    height: 1.55,
+                  const SizedBox(height: 4),
+                  Text(
+                    message,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      height: 1.5,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
+/// A tonal Material icon tile used for headings and dialog affordances.
+///
+/// [color] and [iconColor] override the neutral `surfaceContainerHighest` /
+/// `onSurfaceVariant` defaults. The [gradient] parameter is retained for
+/// source compatibility and ignored in favor of Material tonal fills.
 class AppIconTile extends StatelessWidget {
   const AppIconTile({
     super.key,
@@ -416,24 +417,31 @@ class AppIconTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    // Deliberately neutral: icons must not introduce a rainbow of pastel
-    // colour blocks into every page. Optional colour parameters remain for
-    // backwards compatibility with older call sites.
-    final fill = scheme.surfaceContainerHigh;
-    final onFill = scheme.onSurfaceVariant;
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: gradient == null ? fill : null,
-        gradient: gradient,
-        borderRadius: BorderRadius.circular(size * 0.26),
+    return Material(
+      color: color ?? scheme.surfaceContainerHighest,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(size * 0.28),
       ),
-      child: Icon(icon, size: size * 0.48, color: onFill),
+      clipBehavior: Clip.antiAlias,
+      child: SizedBox.square(
+        dimension: size,
+        child: Center(
+          child: Icon(
+            icon,
+            size: size * 0.5,
+            color: iconColor ?? scheme.onSurfaceVariant,
+          ),
+        ),
+      ),
     );
   }
 }
 
+/// A Material [CircleAvatar] showing the first character of [name].
+///
+/// [foreground] overrides the `onPrimaryContainer` default. The [gradient]
+/// parameter is kept for source compatibility but ignored in favor of the
+/// tonal primary-container fill.
 class InitialAvatar extends StatelessWidget {
   const InitialAvatar({
     super.key,
@@ -450,25 +458,23 @@ class InitialAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final initial = name.trim().isEmpty
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final trimmed = name.trim();
+    final initial = trimmed.isEmpty
         ? '?'
-        : name.trim().characters.first.toUpperCase();
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: gradient == null ? scheme.primaryContainer : null,
-        gradient: gradient,
-        shape: BoxShape.circle,
-      ),
+        : trimmed.characters.first.toUpperCase();
+    final fg = foreground ?? scheme.onPrimaryContainer;
+    return CircleAvatar(
+      radius: size / 2,
+      backgroundColor: scheme.primaryContainer,
+      foregroundColor: fg,
       child: Text(
         initial,
-        style: TextStyle(
-          color: foreground ?? scheme.onPrimaryContainer,
+        style: theme.textTheme.titleMedium?.copyWith(
+          color: fg,
           fontSize: size * 0.38,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           height: 1,
         ),
       ),
@@ -485,9 +491,8 @@ class Spinner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: size,
-      height: size,
+    return SizedBox.square(
+      dimension: size,
       child: CircularProgressIndicator(strokeWidth: strokeWidth, color: color),
     );
   }
@@ -503,6 +508,10 @@ void showAppSnackBar(
   if (messenger == null) {
     return;
   }
+  final theme = Theme.of(context);
+  final scheme = theme.colorScheme;
+  final contentColor =
+      theme.snackBarTheme.contentTextStyle?.color ?? scheme.onInverseSurface;
   messenger.hideCurrentSnackBar();
   messenger.showSnackBar(
     SnackBar(
@@ -510,12 +519,10 @@ void showAppSnackBar(
         children: [
           Icon(
             error ? DopllonIcons.warningCircle : DopllonIcons.info,
-            size: 18,
-            color: error
-                ? Theme.of(context).colorScheme.error
-                : Theme.of(context).colorScheme.primary,
+            size: 20,
+            color: error ? scheme.errorContainer : contentColor,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           Expanded(child: Text(message)),
         ],
       ),

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 # Copyright (C) 2026 Windy Studio contributors
 
-"""Build Dopllon brand assets from the original blue/cyan dolphin artwork.
+"""Build Dopllon brand assets from the owner-supplied folded blue cube mark.
 
 Usage:
     python tool/generate_brand_assets.py
@@ -29,12 +29,20 @@ WINDOWS_ICO_OUT = ROOT / "windows" / "runner" / "resources" / "app_icon.ico"
 KEY = (255, 0, 255)
 
 
-def remove_outer_background(source: Image.Image) -> Image.Image:
-    """Remove only the white backdrop connected to the image edges.
+def _tight_mark(source: Image.Image) -> Image.Image:
+    """Return the visible mark tightly cropped with a transparent backdrop."""
+    rgba_source = source.convert("RGBA")
+    if rgba_source.getchannel("A").getextrema()[0] < 250:
+        # The supplied folded-cube artwork already ships with a transparent
+        # backdrop. Use that alpha channel instead of discarding it.
+        alpha = rgba_source.getchannel("A").point(
+            lambda value: 255 if value > 8 else 0
+        )
+        bounds = alpha.getbbox()
+        if bounds is None:
+            raise RuntimeError("The source image is empty.")
+        return rgba_source.crop(bounds)
 
-    The white play-ring inside the dolphin is enclosed by the mark and must be
-    preserved, so a global "delete white" operation would be wrong here.
-    """
     rgb = source.convert("RGB").copy()
     width, height = rgb.size
 
@@ -57,11 +65,15 @@ def remove_outer_background(source: Image.Image) -> Image.Image:
     rgba = np.dstack([np.asarray(source.convert("RGB")), alpha])
     transparent = Image.fromarray(rgba, "RGBA")
 
-    # Trim to the visible mark and centre it on a transparent square.
     bounds = transparent.getchannel("A").getbbox()
     if bounds is None:
         raise RuntimeError("The source image is empty after background removal.")
-    cropped = transparent.crop(bounds)
+    return transparent.crop(bounds)
+
+
+def remove_outer_background(source: Image.Image) -> Image.Image:
+    """Centre the visible mark on a transparent 1024px square."""
+    cropped = _tight_mark(source)
     target = 1024
     padding = round(target * 0.045)
     scale = min((target - padding * 2) / cropped.width,
@@ -81,13 +93,23 @@ def remove_outer_background(source: Image.Image) -> Image.Image:
 def build_app_icon(source: Image.Image) -> Image.Image:
     size = 1024
     radius = 232
-    scaled = source.convert("RGB").resize((size, size), Image.Resampling.LANCZOS)
-    mask = Image.new("L", (size, size), 0)
-    ImageDraw.Draw(mask).rounded_rectangle(
-        (0, 0, size - 1, size - 1), radius=radius, fill=255
-    )
+    # A rounded white tile with a centred, trimmed mark keeps the geometric
+    # logo legible at 16–48 px taskbar sizes.
     icon = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    icon.paste(scaled, (0, 0), mask)
+    ImageDraw.Draw(icon).rounded_rectangle(
+        (0, 0, size - 1, size - 1), radius=radius, fill=(255, 255, 255, 255)
+    )
+    visible = _tight_mark(source)
+    target = round(size * 0.68)
+    scale = min(target / visible.width, target / visible.height)
+    resized = visible.resize(
+        (round(visible.width * scale), round(visible.height * scale)),
+        Image.Resampling.LANCZOS,
+    )
+    icon.alpha_composite(
+        resized,
+        ((size - resized.width) // 2, (size - resized.height) // 2),
+    )
     return icon
 
 

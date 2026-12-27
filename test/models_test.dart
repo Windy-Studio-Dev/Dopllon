@@ -67,7 +67,7 @@ void main() {
       expect(AppSettings.fromJson({'memoryMb': 3072}).memoryMb, 3072);
       expect(
         AppSettings.fromJson({'theme': 'neon'}).theme,
-        AppThemePreference.dark,
+        AppThemePreference.system,
       );
     });
 

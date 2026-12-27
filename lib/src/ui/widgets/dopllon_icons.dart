@@ -1,510 +1,168 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // Copyright (C) 2026 Windy Studio contributors
 
-// Icon outlines: Phosphor Icons (https://phosphoricons.com), MIT licensed.
-// The fonts and license text live in assets/fonts/.
+// Compatibility shim for the former Phosphor-backed icon API. Existing UI
+// keeps importing this file; the canonical Material mapping lives in
+// `material_icons.dart`.
 
 import 'package:material_ui/material_ui.dart';
 
-/// Regular-weight Phosphor glyphs. Using plain IconData constants keeps the
-/// icon library compatible with Flutter releases that made IconData final.
+import 'material_icons.dart';
+
+/// Legacy Dopllon icon names backed by official Material outlined icons.
+///
+/// Every field is a plain [IconData] constant so existing call sites keep
+/// working without changes. The former regular weight maps to Material's
+/// outlined family; see [DopllonMaterialIcons] for the documented mapping.
 class DopllonIcons {
   DopllonIcons._();
 
-  static const IconData appWindow = IconData(
-    0xe5da,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData arrowClockwise = IconData(
-    0xe036,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData at = IconData(
-    0xe0ac,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData caretDown = IconData(
-    0xe136,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData caretRight = IconData(
-    0xe13a,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData check = IconData(
-    0xe182,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData checkCircle = IconData(
-    0xe184,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData circle = IconData(
-    0xe18a,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData circleHalf = IconData(
-    0xe18c,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData clock = IconData(
-    0xe19a,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData coffee = IconData(
-    0xe1c2,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData copy = IconData(
-    0xe1ca,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData cpu = IconData(
-    0xe610,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData cube = IconData(
-    0xe1da,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData downloadSimple = IconData(
-    0xe20c,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData flask = IconData(
-    0xe79e,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData folderOpen = IconData(
-    0xe256,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData gameController = IconData(
-    0xe26e,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData gearSix = IconData(
-    0xe272,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData globeHemisphereWest = IconData(
-    0xe28c,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData hardDrives = IconData(
-    0xe2a0,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData hourglass = IconData(
-    0xe2b2,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData house = IconData(
-    0xe2c2,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData info = IconData(
-    0xe2ce,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData lockKey = IconData(
-    0xe2fe,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData magnifyingGlass = IconData(
-    0xe30c,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData minus = IconData(
-    0xe32a,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData moon = IconData(
-    0xe330,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData package = IconData(
-    0xe390,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData palette = IconData(
-    0xe6c8,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData play = IconData(
-    0xe3d0,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData plus = IconData(
-    0xe3d4,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData puzzlePiece = IconData(
-    0xe596,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData question = IconData(
-    0xe3e8,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData shieldCheck = IconData(
-    0xe40c,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData square = IconData(
-    0xe45e,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData stack = IconData(
-    0xe466,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData stackSimple = IconData(
-    0xe468,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData sun = IconData(
-    0xe472,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData terminalWindow = IconData(
-    0xeae8,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData trash = IconData(
-    0xe4a6,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData treeStructure = IconData(
-    0xe67c,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData user = IconData(
-    0xe4c2,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData userCircle = IconData(
-    0xe4c4,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData userPlus = IconData(
-    0xe4d0,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData warning = IconData(
-    0xe4e0,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData warningCircle = IconData(
-    0xe4e2,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData wrench = IconData(
-    0xe5d4,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
-  static const IconData x = IconData(
-    0xe4f6,
-    fontFamily: 'PhosphorRegular',
-    matchTextDirection: false,
-  );
+  static const IconData appWindow = DopllonMaterialIcons.appWindow;
+  static const IconData arrowClockwise = DopllonMaterialIcons.arrowClockwise;
+  static const IconData arrowSquareOut = DopllonMaterialIcons.arrowSquareOut;
+  static const IconData at = DopllonMaterialIcons.at;
+  static const IconData caretDown = DopllonMaterialIcons.caretDown;
+  static const IconData caretRight = DopllonMaterialIcons.caretRight;
+  static const IconData caretUpDown = DopllonMaterialIcons.caretUpDown;
+  static const IconData check = DopllonMaterialIcons.check;
+  static const IconData checkCircle = DopllonMaterialIcons.checkCircle;
+  static const IconData circle = DopllonMaterialIcons.circle;
+  static const IconData circleHalf = DopllonMaterialIcons.circleHalf;
+  static const IconData circleNotch = DopllonMaterialIcons.circleNotch;
+  static const IconData clock = DopllonMaterialIcons.clock;
+  static const IconData cloudArrowDown = DopllonMaterialIcons.cloudArrowDown;
+  static const IconData code = DopllonMaterialIcons.code;
+  static const IconData coffee = DopllonMaterialIcons.coffee;
+  static const IconData copy = DopllonMaterialIcons.copy;
+  static const IconData cpu = DopllonMaterialIcons.cpu;
+  static const IconData cube = DopllonMaterialIcons.cube;
+  static const IconData dotsThree = DopllonMaterialIcons.dotsThree;
+  static const IconData downloadSimple = DopllonMaterialIcons.downloadSimple;
+  static const IconData fileCode = DopllonMaterialIcons.fileCode;
+  static const IconData flask = DopllonMaterialIcons.flask;
+  static const IconData folderOpen = DopllonMaterialIcons.folderOpen;
+  static const IconData funnel = DopllonMaterialIcons.funnel;
+  static const IconData gameController = DopllonMaterialIcons.gameController;
+  static const IconData gearSix = DopllonMaterialIcons.gearSix;
+  static const IconData globe = DopllonMaterialIcons.globe;
+  static const IconData globeHemisphereWest =
+      DopllonMaterialIcons.globeHemisphereWest;
+  static const IconData gridFour = DopllonMaterialIcons.gridFour;
+  static const IconData hardDrives = DopllonMaterialIcons.hardDrives;
+  static const IconData hourglass = DopllonMaterialIcons.hourglass;
+  static const IconData house = DopllonMaterialIcons.house;
+  static const IconData info = DopllonMaterialIcons.info;
+  static const IconData link = DopllonMaterialIcons.link;
+  static const IconData list = DopllonMaterialIcons.list;
+  static const IconData lockKey = DopllonMaterialIcons.lockKey;
+  static const IconData magnifyingGlass = DopllonMaterialIcons.magnifyingGlass;
+  static const IconData minus = DopllonMaterialIcons.minus;
+  static const IconData moon = DopllonMaterialIcons.moon;
+  static const IconData package = DopllonMaterialIcons.package;
+  static const IconData palette = DopllonMaterialIcons.palette;
+  static const IconData pencilSimple = DopllonMaterialIcons.pencilSimple;
+  static const IconData play = DopllonMaterialIcons.play;
+  static const IconData plus = DopllonMaterialIcons.plus;
+  static const IconData puzzlePiece = DopllonMaterialIcons.puzzlePiece;
+  static const IconData question = DopllonMaterialIcons.question;
+  static const IconData rocketLaunch = DopllonMaterialIcons.rocketLaunch;
+  static const IconData shieldCheck = DopllonMaterialIcons.shieldCheck;
+  static const IconData signOut = DopllonMaterialIcons.signOut;
+  static const IconData square = DopllonMaterialIcons.square;
+  static const IconData stack = DopllonMaterialIcons.stack;
+  static const IconData stackSimple = DopllonMaterialIcons.stackSimple;
+  static const IconData stop = DopllonMaterialIcons.stop;
+  static const IconData sun = DopllonMaterialIcons.sun;
+  static const IconData terminalWindow = DopllonMaterialIcons.terminalWindow;
+  static const IconData trash = DopllonMaterialIcons.trash;
+  static const IconData treeStructure = DopllonMaterialIcons.treeStructure;
+  static const IconData user = DopllonMaterialIcons.user;
+  static const IconData userCircle = DopllonMaterialIcons.userCircle;
+  static const IconData userPlus = DopllonMaterialIcons.userPlus;
+  static const IconData warning = DopllonMaterialIcons.warning;
+  static const IconData warningCircle = DopllonMaterialIcons.warningCircle;
+  static const IconData wrench = DopllonMaterialIcons.wrench;
+  static const IconData x = DopllonMaterialIcons.x;
 }
 
-/// Fill-weight Phosphor glyphs used for selected/primary affordances.
+/// Legacy Dopllon names backed by official Material rounded/filled icons.
+///
+/// These values retain the previous fill-weight API for selected and primary
+/// affordances while resolving to Material's rounded family.
 class DopllonIconsFill {
   DopllonIconsFill._();
 
-  static const IconData appWindow = IconData(
-    0xe5da,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData arrowClockwise = IconData(
-    0xe036,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData at = IconData(
-    0xe0ac,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData caretDown = IconData(
-    0xe136,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData caretRight = IconData(
-    0xe13a,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData check = IconData(
-    0xe182,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData checkCircle = IconData(
-    0xe184,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData circle = IconData(
-    0xe18a,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData circleHalf = IconData(
-    0xe18c,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData clock = IconData(
-    0xe19a,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData coffee = IconData(
-    0xe1c2,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData copy = IconData(
-    0xe1ca,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData cpu = IconData(
-    0xe610,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData cube = IconData(
-    0xe1da,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData downloadSimple = IconData(
-    0xe20c,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData flask = IconData(
-    0xe79e,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData folderOpen = IconData(
-    0xe256,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData gameController = IconData(
-    0xe26e,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData gearSix = IconData(
-    0xe272,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData globeHemisphereWest = IconData(
-    0xe28c,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData hardDrives = IconData(
-    0xe2a0,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData hourglass = IconData(
-    0xe2b2,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData house = IconData(
-    0xe2c2,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData info = IconData(
-    0xe2ce,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData lockKey = IconData(
-    0xe2fe,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData magnifyingGlass = IconData(
-    0xe30c,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData minus = IconData(
-    0xe32a,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData moon = IconData(
-    0xe330,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData package = IconData(
-    0xe390,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData palette = IconData(
-    0xe6c8,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData play = IconData(
-    0xe3d0,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData plus = IconData(
-    0xe3d4,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData puzzlePiece = IconData(
-    0xe596,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData question = IconData(
-    0xe3e8,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData shieldCheck = IconData(
-    0xe40c,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData square = IconData(
-    0xe45e,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData stack = IconData(
-    0xe466,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData stackSimple = IconData(
-    0xe468,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData sun = IconData(
-    0xe472,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData terminalWindow = IconData(
-    0xeae8,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData trash = IconData(
-    0xe4a6,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData treeStructure = IconData(
-    0xe67c,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData user = IconData(
-    0xe4c2,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData userCircle = IconData(
-    0xe4c4,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData userPlus = IconData(
-    0xe4d0,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData warning = IconData(
-    0xe4e0,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData warningCircle = IconData(
-    0xe4e2,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData wrench = IconData(
-    0xe5d4,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
-  static const IconData x = IconData(
-    0xe4f6,
-    fontFamily: 'PhosphorFill',
-    matchTextDirection: false,
-  );
+  static const IconData appWindow = DopllonMaterialIconsFill.appWindow;
+  static const IconData arrowClockwise =
+      DopllonMaterialIconsFill.arrowClockwise;
+  static const IconData arrowSquareOut =
+      DopllonMaterialIconsFill.arrowSquareOut;
+  static const IconData at = DopllonMaterialIconsFill.at;
+  static const IconData caretDown = DopllonMaterialIconsFill.caretDown;
+  static const IconData caretRight = DopllonMaterialIconsFill.caretRight;
+  static const IconData caretUpDown = DopllonMaterialIconsFill.caretUpDown;
+  static const IconData check = DopllonMaterialIconsFill.check;
+  static const IconData checkCircle = DopllonMaterialIconsFill.checkCircle;
+  static const IconData circle = DopllonMaterialIconsFill.circle;
+  static const IconData circleHalf = DopllonMaterialIconsFill.circleHalf;
+  static const IconData circleNotch = DopllonMaterialIconsFill.circleNotch;
+  static const IconData clock = DopllonMaterialIconsFill.clock;
+  static const IconData cloudArrowDown =
+      DopllonMaterialIconsFill.cloudArrowDown;
+  static const IconData code = DopllonMaterialIconsFill.code;
+  static const IconData coffee = DopllonMaterialIconsFill.coffee;
+  static const IconData copy = DopllonMaterialIconsFill.copy;
+  static const IconData cpu = DopllonMaterialIconsFill.cpu;
+  static const IconData cube = DopllonMaterialIconsFill.cube;
+  static const IconData dotsThree = DopllonMaterialIconsFill.dotsThree;
+  static const IconData downloadSimple =
+      DopllonMaterialIconsFill.downloadSimple;
+  static const IconData fileCode = DopllonMaterialIconsFill.fileCode;
+  static const IconData flask = DopllonMaterialIconsFill.flask;
+  static const IconData folderOpen = DopllonMaterialIconsFill.folderOpen;
+  static const IconData funnel = DopllonMaterialIconsFill.funnel;
+  static const IconData gameController =
+      DopllonMaterialIconsFill.gameController;
+  static const IconData gearSix = DopllonMaterialIconsFill.gearSix;
+  static const IconData globe = DopllonMaterialIconsFill.globe;
+  static const IconData globeHemisphereWest =
+      DopllonMaterialIconsFill.globeHemisphereWest;
+  static const IconData gridFour = DopllonMaterialIconsFill.gridFour;
+  static const IconData hardDrives = DopllonMaterialIconsFill.hardDrives;
+  static const IconData hourglass = DopllonMaterialIconsFill.hourglass;
+  static const IconData house = DopllonMaterialIconsFill.house;
+  static const IconData info = DopllonMaterialIconsFill.info;
+  static const IconData link = DopllonMaterialIconsFill.link;
+  static const IconData list = DopllonMaterialIconsFill.list;
+  static const IconData lockKey = DopllonMaterialIconsFill.lockKey;
+  static const IconData magnifyingGlass =
+      DopllonMaterialIconsFill.magnifyingGlass;
+  static const IconData minus = DopllonMaterialIconsFill.minus;
+  static const IconData moon = DopllonMaterialIconsFill.moon;
+  static const IconData package = DopllonMaterialIconsFill.package;
+  static const IconData palette = DopllonMaterialIconsFill.palette;
+  static const IconData pencilSimple = DopllonMaterialIconsFill.pencilSimple;
+  static const IconData play = DopllonMaterialIconsFill.play;
+  static const IconData plus = DopllonMaterialIconsFill.plus;
+  static const IconData puzzlePiece = DopllonMaterialIconsFill.puzzlePiece;
+  static const IconData question = DopllonMaterialIconsFill.question;
+  static const IconData rocketLaunch = DopllonMaterialIconsFill.rocketLaunch;
+  static const IconData shieldCheck = DopllonMaterialIconsFill.shieldCheck;
+  static const IconData signOut = DopllonMaterialIconsFill.signOut;
+  static const IconData square = DopllonMaterialIconsFill.square;
+  static const IconData stack = DopllonMaterialIconsFill.stack;
+  static const IconData stackSimple = DopllonMaterialIconsFill.stackSimple;
+  static const IconData stop = DopllonMaterialIconsFill.stop;
+  static const IconData sun = DopllonMaterialIconsFill.sun;
+  static const IconData terminalWindow =
+      DopllonMaterialIconsFill.terminalWindow;
+  static const IconData trash = DopllonMaterialIconsFill.trash;
+  static const IconData treeStructure = DopllonMaterialIconsFill.treeStructure;
+  static const IconData user = DopllonMaterialIconsFill.user;
+  static const IconData userCircle = DopllonMaterialIconsFill.userCircle;
+  static const IconData userPlus = DopllonMaterialIconsFill.userPlus;
+  static const IconData warning = DopllonMaterialIconsFill.warning;
+  static const IconData warningCircle = DopllonMaterialIconsFill.warningCircle;
+  static const IconData wrench = DopllonMaterialIconsFill.wrench;
+  static const IconData x = DopllonMaterialIconsFill.x;
 }

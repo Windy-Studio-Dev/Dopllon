@@ -10,6 +10,7 @@ import '../app_version.dart';
 import '../core/dopllon_core.dart';
 import '../data/app_paths.dart';
 import '../models/models.dart';
+import 'auth/auth_models.dart';
 import 'minecraft_installer.dart';
 
 class LaunchOutcome {
@@ -32,12 +33,22 @@ class MinecraftLauncherService {
     required AccountRecord account,
     required JavaRuntime java,
     required int memoryMb,
+    required LaunchCredentials credentials,
   }) async {
-    if (account.kind != AccountKind.offline) {
-      throw LauncherException('当前里程碑仅支持离线账户启动，请先切换到离线账户');
-    }
     final id = instance.versionId;
-    final versionFile = File(paths.versionJsonPath(id));
+    final resolved = GamePaths.resolveInstance(
+      instance.gameRoot,
+      instance.gameDir,
+      instance.isolated,
+      paths.legacyGameRoot,
+    );
+    final layout = GamePaths(
+      gameRoot: resolved.gameRoot,
+      isolated: resolved.isolated,
+    );
+    final gameRoot = resolved.gameRoot;
+    final gameDirectory = resolved.gameDir;
+    final versionFile = File(layout.versionJsonPath(id));
     if (!await versionFile.exists()) {
       throw LauncherException(
         '找不到该版本的元数据，实例可能不完整，请重新执行安装',
@@ -63,14 +74,14 @@ class MinecraftLauncherService {
       );
     }
 
-    final gameRoot = paths.gameRoot;
-    if (!await Directory(gameRoot).exists()) {
+    if (!await Directory(gameRoot).exists() ||
+        !await Directory(gameDirectory).exists()) {
       throw LauncherException(
         '游戏目录不存在，实例可能不完整，请重新安装',
         code: 'missing_game_directory',
       );
     }
-    if (!await File(paths.clientJarPath(id)).exists()) {
+    if (!await File(layout.clientJarPath(id)).exists()) {
       throw LauncherException(
         '找不到客户端核心文件，实例可能不完整，请重新安装',
         code: 'missing_client_jar',
@@ -84,7 +95,7 @@ class MinecraftLauncherService {
       if (client is Map) {
         final file = client['file'];
         if (file is Map && file['id'] is String) {
-          final candidate = paths.loggingConfigPath(file['id'] as String);
+          final candidate = layout.loggingConfigPath(file['id'] as String);
           if (await File(candidate).exists()) {
             loggingConfigPath = candidate;
           }
@@ -98,19 +109,19 @@ class MinecraftLauncherService {
     final launch = core.buildMinecraftLaunch(
       versionJson,
       request: {
-        'gameDir': gameRoot,
-        'assetsDir': paths.assetsPath,
-        'librariesDir': paths.librariesPath,
+        'gameDir': gameDirectory,
+        'assetsDir': layout.assetsPath,
+        'librariesDir': layout.librariesPath,
         'nativesDir': nativesDirectory,
-        'clientJar': paths.clientJarPath(id),
+        'clientJar': layout.clientJarPath(id),
         'loggingConfigPath': ?loggingConfigPath,
         'account': {
           'name': account.name,
           'uuid': account.uuid,
-          'accessToken': '0',
-          'userType': 'legacy',
+          'accessToken': credentials.accessToken,
+          'userType': credentials.userType,
           'clientId': '',
-          'xuid': '',
+          'xuid': credentials.xuid,
         },
         'memoryMb': memoryMb.clamp(256, 65536),
         'launcherName': 'Dopllon',
@@ -128,10 +139,11 @@ class MinecraftLauncherService {
     final startedAt = DateTime.now();
     final logPath = paths.gameLogPath(id, startedAt);
     await paths.logsDir.create(recursive: true);
+    final arguments = <String>[...credentials.jvmArgs, ...launch.arguments];
     final pid = core.startProcess(
       executable: java.executablePath,
-      arguments: launch.arguments,
-      workingDirectory: gameRoot,
+      arguments: arguments,
+      workingDirectory: gameDirectory,
       logPath: logPath,
     );
     return LaunchOutcome(

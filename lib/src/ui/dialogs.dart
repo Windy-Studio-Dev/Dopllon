@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // Copyright (C) 2026 Windy Studio contributors
 
-import 'package:material_ui/material_ui.dart';
+import 'dart:io';
 
-import 'widgets/dopllon_icons.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../error_text.dart';
 import '../models/models.dart';
+import '../services/auth/auth_models.dart';
 import '../state/launcher_controller.dart';
 import 'widgets/common.dart';
 import 'widgets/minecraft_visuals.dart';
@@ -32,39 +34,33 @@ class _OfflineAccountDialog extends StatefulWidget {
 }
 
 class _OfflineAccountDialogState extends State<_OfflineAccountDialog> {
-  final TextEditingController _nameController = TextEditingController();
-  bool _submitting = false;
+  final _name = TextEditingController();
   String? _error;
+  bool _saving = false;
 
   @override
   void dispose() {
-    _nameController.dispose();
+    _name.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
-    if (_submitting) {
-      return;
-    }
-    final name = _nameController.text.trim();
-    if (name.isEmpty) {
-      setState(() => _error = '请输入玩家名');
+    if (_saving) {
       return;
     }
     setState(() {
-      _submitting = true;
+      _saving = true;
       _error = null;
     });
     try {
-      await widget.controller.addOfflineAccount(name);
-      if (!mounted) {
-        return;
+      await widget.controller.addOfflineAccount(_name.text);
+      if (mounted) {
+        Navigator.of(context).pop(true);
       }
-      Navigator.of(context).pop(true);
     } catch (error) {
       if (mounted) {
         setState(() {
-          _submitting = false;
+          _saving = false;
           _error = describeError(error);
         });
       }
@@ -73,127 +69,44 @@ class _OfflineAccountDialogState extends State<_OfflineAccountDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return AlertDialog(
-      backgroundColor: scheme.surface,
-      surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      insetPadding: const EdgeInsets.all(24),
-      titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 0),
-      contentPadding: const EdgeInsets.fromLTRB(22, 16, 22, 8),
-      actionsPadding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
-      title: Row(
-        children: [
-          const AppIconTile(icon: DopllonIcons.userPlus, size: 46),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '添加离线账户',
-                  style: TextStyle(
-                    color: scheme.onSurface,
-                    fontSize: 21,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.2,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  '本地生成 UUID，不向 Mojang 验证',
-                  style: TextStyle(
-                    color: scheme.onSurfaceVariant,
-                    fontSize: 12.5,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+      icon: const Icon(Icons.person_add_outlined),
+      title: const Text('添加离线账户'),
       content: SizedBox(
-        width: 430,
+        width: 420,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            const Text('只在本机生成离线 UUID，不连接 Mojang 验证服务器，适合单人游戏和离线测试。'),
+            const SizedBox(height: 16),
             TextField(
-              controller: _nameController,
+              controller: _name,
               autofocus: true,
-              enabled: !_submitting,
-              maxLength: 16,
-              textInputAction: TextInputAction.done,
               onSubmitted: (_) => _submit(),
-              onChanged: (_) {
-                if (_error != null) {
-                  setState(() => _error = null);
-                }
-              },
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: '玩家名',
-                hintText: '例如 Steve',
-                prefixIcon: Icon(DopllonIcons.at),
-                counterText: '',
+                helperText: '3–16 位字母、数字或下划线',
+                errorText: _error,
               ),
             ),
-            const SizedBox(height: 12),
-            Text(
-              '3–16 位，仅限英文字母、数字和下划线。离线账户适合单人游戏与离线测试；'
-              '进入正版服务器仍需微软账户。',
-              style: TextStyle(
-                color: scheme.onSurfaceVariant,
-                fontSize: 12.5,
-                height: 1.55,
-              ),
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: 14),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: scheme.error.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: scheme.error.withValues(alpha: 0.25),
-                  ),
-                ),
-                child: Text(
-                  _error!,
-                  style: TextStyle(
-                    color: scheme.error,
-                    fontSize: 12.5,
-                    height: 1.45,
-                  ),
-                ),
-              ),
-            ],
           ],
         ),
       ),
       actions: [
         TextButton(
-          onPressed: _submitting
-              ? null
-              : () => Navigator.of(context).pop(false),
+          onPressed: _saving ? null : () => Navigator.of(context).pop(false),
           child: const Text('取消'),
         ),
         FilledButton(
-          onPressed: _submitting ? null : _submit,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (_submitting) ...[
-                Spinner(size: 14, color: scheme.onPrimary),
-                const SizedBox(width: 8),
-              ],
-              Text(_submitting ? '正在添加…' : '添加并设为当前'),
-            ],
-          ),
+          onPressed: _saving ? null : _submit,
+          child: _saving
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text('添加并设为当前'),
         ),
       ],
     );
@@ -221,42 +134,36 @@ class _ManualJavaDialog extends StatefulWidget {
 }
 
 class _ManualJavaDialogState extends State<_ManualJavaDialog> {
-  late final TextEditingController _pathController;
-  bool _submitting = false;
+  late final TextEditingController _path;
   String? _error;
+  bool _saving = false;
 
   @override
   void initState() {
     super.initState();
-    _pathController = TextEditingController(
-      text: widget.controller.settings.javaPath ?? '',
-    );
+    _path = TextEditingController(text: widget.controller.settings.javaPath);
   }
 
   @override
   void dispose() {
-    _pathController.dispose();
+    _path.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
-    if (_submitting) {
-      return;
-    }
     setState(() {
-      _submitting = true;
+      _saving = true;
       _error = null;
     });
     try {
-      await widget.controller.setJavaPath(_pathController.text);
-      if (!mounted) {
-        return;
+      await widget.controller.setJavaPath(_path.text);
+      if (mounted) {
+        Navigator.of(context).pop(true);
       }
-      Navigator.of(context).pop(true);
     } catch (error) {
       if (mounted) {
         setState(() {
-          _submitting = false;
+          _saving = false;
           _error = describeError(error);
         });
       }
@@ -265,140 +172,67 @@ class _ManualJavaDialogState extends State<_ManualJavaDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return AlertDialog(
-      backgroundColor: scheme.surface,
-      surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      insetPadding: const EdgeInsets.all(24),
-      titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 0),
-      contentPadding: const EdgeInsets.fromLTRB(22, 16, 22, 8),
-      actionsPadding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
-      title: Row(
-        children: [
-          const BrandIconTile(brand: 'java', size: 46, iconSize: 27),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '手动指定 Java',
-                  style: TextStyle(
-                    color: scheme.onSurface,
-                    fontSize: 21,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  '路径只用于检测和启动，不会被复制或改动',
-                  style: TextStyle(
-                    color: scheme.onSurfaceVariant,
-                    fontSize: 12.5,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+      icon: const BrandIconTile(brand: 'java', size: 48, iconSize: 28),
+      title: const Text('手动指定 Java 路径'),
       content: SizedBox(
         width: 500,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            const Text(
+              '可以填写 java 可执行文件、bin 目录或 Java 主目录。启动器只读取和运行检测，不会修改 Java。',
+            ),
+            const SizedBox(height: 16),
             TextField(
-              controller: _pathController,
+              controller: _path,
               autofocus: true,
-              enabled: !_submitting,
               onSubmitted: (_) => _submit(),
-              onChanged: (_) {
-                if (_error != null) {
-                  setState(() => _error = null);
-                }
-              },
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Java 路径',
-                hintText: r'C:\Program Files\Java\jdk-25\bin\java.exe',
-                prefixIcon: Icon(DopllonIcons.folderOpen),
+                hintText:
+                    r'C:\Program Files\Eclipse Adoptium\jre-25\bin\java.exe',
+                errorText: _error,
+                prefixIcon: const Icon(Icons.folder_open_outlined),
               ),
             ),
-            const SizedBox(height: 12),
-            Text(
-              '可以填写 java 可执行文件、它的 bin 目录，或 Java 主目录。'
-              '我们会运行 java -version 来确认路径可用。',
-              style: TextStyle(
-                color: scheme.onSurfaceVariant,
-                fontSize: 12.5,
-                height: 1.55,
-              ),
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: 14),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: scheme.error.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: scheme.error.withValues(alpha: 0.25),
-                  ),
-                ),
-                child: Text(
-                  _error!,
-                  style: TextStyle(color: scheme.error, fontSize: 12.5),
-                ),
-              ),
-            ],
           ],
         ),
       ),
       actions: [
         TextButton(
-          onPressed: _submitting
-              ? null
-              : () => Navigator.of(context).pop(false),
+          onPressed: _saving ? null : () => Navigator.of(context).pop(false),
           child: const Text('取消'),
         ),
         FilledButton(
-          onPressed: _submitting ? null : _submit,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (_submitting) ...[
-                Spinner(size: 14, color: scheme.onPrimary),
-                const SizedBox(width: 8),
-              ],
-              Text(_submitting ? '正在检测…' : '检测并使用'),
-            ],
-          ),
+          onPressed: _saving ? null : _submit,
+          child: _saving
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text('应用'),
         ),
       ],
     );
   }
 }
 
-enum _VersionFilter { all, releases, snapshots }
-
 Future<bool> chooseTargetVersion(
   BuildContext context,
   LauncherController controller,
 ) async {
-  final picked = await showDialog<VersionSummary>(
+  final selected = await showDialog<VersionSummary>(
     context: context,
     builder: (_) => _VersionPickerDialog(controller: controller),
   );
-  if (picked == null || !context.mounted) {
+  if (selected == null) {
     return false;
   }
   try {
-    await controller.selectTargetVersion(picked);
+    await controller.selectTargetVersion(selected);
     return true;
   } catch (error) {
     if (context.mounted) {
@@ -418,259 +252,109 @@ class _VersionPickerDialog extends StatefulWidget {
 }
 
 class _VersionPickerDialogState extends State<_VersionPickerDialog> {
-  late final List<VersionSummary> _versions;
-  final TextEditingController _searchController = TextEditingController();
-  _VersionFilter _filter = _VersionFilter.all;
-  String _query = '';
-
-  @override
-  void initState() {
-    super.initState();
-    _versions = widget.controller.versions;
-  }
+  final _search = TextEditingController();
+  String _filter = 'all';
 
   @override
   void dispose() {
-    _searchController.dispose();
+    _search.dispose();
     super.dispose();
   }
 
-  List<VersionSummary> get _filtered {
-    final query = _query.trim().toLowerCase();
-    return _versions
-        .where((version) {
-          if (_filter == _VersionFilter.releases && !version.isRelease) {
-            return false;
-          }
-          if (_filter == _VersionFilter.snapshots && version.isRelease) {
-            return false;
-          }
-          if (query.isNotEmpty && !version.id.toLowerCase().contains(query)) {
-            return false;
-          }
-          return true;
-        })
-        .toList(growable: false);
+  bool _matches(VersionSummary version) {
+    switch (_filter) {
+      case 'release':
+        return version.isRelease;
+      case 'snapshot':
+        return !version.isRelease && version.type.contains('snapshot');
+      default:
+        return true;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final all = widget.controller.versions;
+    final query = _search.text.trim().toLowerCase();
+    final versions = all
+        .where((version) => _matches(version))
+        .where(
+          (version) =>
+              query.isEmpty || version.id.toLowerCase().contains(query),
+        )
+        .toList(growable: false);
     final targetId = widget.controller.targetVersion?.id;
-    final installedIds = widget.controller.installed
-        .map((item) => item.versionId)
-        .toSet();
-    final versions = _filtered;
     return AlertDialog(
-      backgroundColor: scheme.surface,
-      surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      insetPadding: const EdgeInsets.all(24),
-      titlePadding: const EdgeInsets.fromLTRB(26, 24, 26, 0),
-      contentPadding: const EdgeInsets.fromLTRB(22, 14, 22, 8),
-      actionsPadding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
-      title: Row(
-        children: [
-          const AppIconTile(icon: DopllonIcons.stackSimple, size: 44),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '选择游戏版本',
-                  style: TextStyle(
-                    color: scheme.onSurface,
-                    fontSize: 21,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  '来自 Mojang 官方清单 · 共 ${_versions.length} 个版本',
-                  style: TextStyle(
-                    color: scheme.onSurfaceVariant,
-                    fontSize: 12.5,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+      icon: const Icon(Icons.layers_outlined),
+      title: const Text('选择 Minecraft 版本'),
       content: SizedBox(
-        width: 610,
-        height: 500,
+        width: 620,
+        height: 560,
         child: Column(
           children: [
             TextField(
-              controller: _searchController,
-              onChanged: (value) => setState(() => _query = value),
-              decoration: InputDecoration(
-                hintText: '搜索版本，例如 26.4 或 1.21',
-                prefixIcon: const Icon(DopllonIcons.magnifyingGlass),
-                suffixIcon: _query.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: '清空搜索',
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() => _query = '');
-                        },
-                        icon: const Icon(DopllonIcons.x),
-                      ),
+              controller: _search,
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                hintText: '搜索版本号',
+                prefixIcon: Icon(Icons.search),
               ),
             ),
-            const SizedBox(height: 12),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: SegmentedButton<_VersionFilter>(
-                showSelectedIcon: false,
-                style: const ButtonStyle(visualDensity: VisualDensity.compact),
-                segments: const [
-                  ButtonSegment<_VersionFilter>(
-                    value: _VersionFilter.all,
-                    label: Text('全部'),
-                  ),
-                  ButtonSegment<_VersionFilter>(
-                    value: _VersionFilter.releases,
-                    label: Text('正式版'),
-                  ),
-                  ButtonSegment<_VersionFilter>(
-                    value: _VersionFilter.snapshots,
-                    label: Text('快照'),
-                  ),
-                ],
-                selected: {_filter},
-                onSelectionChanged: (selection) {
-                  setState(() => _filter = selection.first);
-                },
-              ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              children: [
+                ChoiceChip(
+                  label: const Text('全部'),
+                  selected: _filter == 'all',
+                  onSelected: (_) => setState(() => _filter = 'all'),
+                ),
+                ChoiceChip(
+                  label: const Text('正式版'),
+                  selected: _filter == 'release',
+                  onSelected: (_) => setState(() => _filter = 'release'),
+                ),
+                ChoiceChip(
+                  label: const Text('快照'),
+                  selected: _filter == 'snapshot',
+                  onSelected: (_) => setState(() => _filter = 'snapshot'),
+                ),
+              ],
             ),
             const SizedBox(height: 8),
             Expanded(
               child: versions.isEmpty
                   ? Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            DopllonIcons.magnifyingGlass,
-                            size: 38,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            '没有匹配的版本',
-                            style: TextStyle(
-                              color: scheme.onSurfaceVariant,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
+                      child: Text(
+                        all.isEmpty ? '版本列表还没有加载完成，请稍后再试。' : '没有匹配的版本',
+                        style: text.bodyMedium?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
                       ),
                     )
-                  : ListView.separated(
-                      padding: const EdgeInsets.only(top: 4, bottom: 6),
+                  : ListView.builder(
                       itemCount: versions.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 4),
                       itemBuilder: (context, index) {
                         final version = versions[index];
-                        final isCurrent = version.id == targetId;
-                        return Material(
-                          color: isCurrent
-                              ? scheme.primary.withValues(alpha: 0.09)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(14),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(14),
-                            onTap: () => Navigator.of(context).pop(version),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 10,
-                              ),
-                              child: Row(
-                                children: [
-                                  AppIconTile(
-                                    icon: version.isRelease
-                                        ? DopllonIcons.cube
-                                        : DopllonIcons.flask,
-                                    size: 38,
-                                    color: scheme.surfaceContainerHigh,
-                                    iconColor: scheme.onSurfaceVariant,
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Wrap(
-                                          spacing: 8,
-                                          runSpacing: 4,
-                                          crossAxisAlignment:
-                                              WrapCrossAlignment.center,
-                                          children: [
-                                            Text(
-                                              version.id,
-                                              style: TextStyle(
-                                                color: scheme.onSurface,
-                                                fontSize: 14.5,
-                                                fontWeight: FontWeight.w700,
-                                              ),
-                                            ),
-                                            if (version.isRelease == false)
-                                              const StatusPill(
-                                                '快照',
-                                                dense: true,
-                                              ),
-                                            if (installedIds.contains(
-                                              version.id,
-                                            ))
-                                              StatusPill(
-                                                '已安装',
-                                                dense: true,
-                                                background:
-                                                    scheme.tertiaryContainer,
-                                                foreground:
-                                                    scheme.onTertiaryContainer,
-                                              ),
-                                            if (isCurrent)
-                                              StatusPill(
-                                                '当前目标',
-                                                dense: true,
-                                                background:
-                                                    scheme.primaryContainer,
-                                                foreground:
-                                                    scheme.onPrimaryContainer,
-                                              ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 3),
-                                        Text(
-                                          '${version.isRelease ? '正式版' : '快照'} · ${formatDate(version.releaseTime)}',
-                                          style: TextStyle(
-                                            color: scheme.onSurfaceVariant,
-                                            fontSize: 12,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Icon(
-                                    isCurrent
-                                        ? DopllonIcons.checkCircle
-                                        : DopllonIcons.caretRight,
-                                    color: isCurrent
-                                        ? scheme.primary
-                                        : scheme.onSurfaceVariant,
-                                    size: 20,
-                                  ),
-                                ],
-                              ),
-                            ),
+                        final selected = version.id == targetId;
+                        return ListTile(
+                          selected: selected,
+                          leading: Icon(
+                            selected
+                                ? Icons.radio_button_checked
+                                : Icons.radio_button_unchecked,
                           ),
+                          title: Text(version.id),
+                          subtitle: Text(
+                            '${version.isRelease
+                                ? '正式版'
+                                : version.type == 'snapshot'
+                                ? '快照'
+                                : version.type} · ${formatDate(version.releaseTime)}',
+                          ),
+                          onTap: () => Navigator.of(context).pop(version),
                         );
                       },
                     ),
@@ -692,32 +376,25 @@ Future<bool> showConfirmDialog(
   BuildContext context, {
   required String title,
   required String message,
-  required String confirmLabel,
+  String confirmLabel = '确认',
   bool destructive = false,
 }) async {
-  final scheme = Theme.of(context).colorScheme;
   final result = await showDialog<bool>(
     context: context,
-    builder: (dialogContext) {
+    builder: (context) {
+      final scheme = Theme.of(context).colorScheme;
       return AlertDialog(
-        backgroundColor: scheme.surface,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text(
-          title,
-          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 20),
+        icon: Icon(
+          destructive ? Icons.warning_amber_outlined : Icons.help_outline,
         ),
-        content: Text(
-          message,
-          style: TextStyle(
-            color: scheme.onSurfaceVariant,
-            fontSize: 13.5,
-            height: 1.6,
-          ),
+        title: Text(title),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: Text(message),
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
+            onPressed: () => Navigator.of(context).pop(false),
             child: const Text('取消'),
           ),
           FilledButton(
@@ -727,7 +404,7 @@ Future<bool> showConfirmDialog(
                     foregroundColor: scheme.onError,
                   )
                 : null,
-            onPressed: () => Navigator.of(dialogContext).pop(true),
+            onPressed: () => Navigator.of(context).pop(true),
             child: Text(confirmLabel),
           ),
         ],
@@ -737,8 +414,6 @@ Future<bool> showConfirmDialog(
   return result ?? false;
 }
 
-/// Runs an installation and surfaces failures as a styled snack bar. The home
-/// page also keeps a persistent progress/error panel for the same operation.
 Future<void> installTargetWithFeedback(
   BuildContext context,
   LauncherController controller,
@@ -746,7 +421,7 @@ Future<void> installTargetWithFeedback(
   try {
     await controller.installTarget();
     if (context.mounted) {
-      showAppSnackBar(context, '安装完成，可以启动游戏了。');
+      showAppSnackBar(context, 'Minecraft 安装完成，可以启动游戏。');
     }
   } catch (error) {
     if (context.mounted) {
@@ -755,48 +430,481 @@ Future<void> installTargetWithFeedback(
   }
 }
 
-/// Launches an installed instance. If the only missing prerequisite is an
-/// account, offers to add an offline one and retries automatically.
 Future<void> launchWithFeedback(
   BuildContext context,
   LauncherController controller, {
   String? versionId,
 }) async {
-  Future<void> attempt() async {
-    if (versionId == null) {
-      await controller.launchTarget();
-    } else {
-      await controller.launchInstance(versionId);
-    }
+  Future<void> launch() {
+    return versionId == null
+        ? controller.launchTarget()
+        : controller.launchInstance(versionId);
   }
 
   try {
-    await attempt();
+    await launch();
     if (context.mounted) {
-      showAppSnackBar(context, '游戏已启动。关闭启动器不会结束游戏进程。');
+      showAppSnackBar(context, '游戏已启动。');
+    }
+  } on LauncherException catch (error) {
+    if (error.code == 'no_account' && context.mounted) {
+      final added = await showOfflineAccountDialog(context, controller);
+      if (added && context.mounted) {
+        try {
+          await launch();
+          if (context.mounted) {
+            showAppSnackBar(context, '游戏已启动。');
+          }
+        } catch (retryError) {
+          if (context.mounted) {
+            showAppSnackBar(context, describeError(retryError), error: true);
+          }
+        }
+      }
+      return;
+    }
+    if (context.mounted) {
+      showAppSnackBar(context, describeError(error), error: true);
     }
   } catch (error) {
-    if (!context.mounted) {
+    if (context.mounted) {
+      showAppSnackBar(context, describeError(error), error: true);
+    }
+  }
+}
+
+Future<bool> showMicrosoftLoginDialog(
+  BuildContext context,
+  LauncherController controller,
+) async {
+  final result = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => _MicrosoftLoginDialog(controller: controller),
+  );
+  return result ?? false;
+}
+
+class _MicrosoftLoginDialog extends StatefulWidget {
+  const _MicrosoftLoginDialog({required this.controller});
+
+  final LauncherController controller;
+
+  @override
+  State<_MicrosoftLoginDialog> createState() => _MicrosoftLoginDialogState();
+}
+
+class _MicrosoftLoginDialogState extends State<_MicrosoftLoginDialog> {
+  late final TextEditingController _clientId;
+  MicrosoftDeviceCodeInfo? _code;
+  String? _error;
+  String _status = '';
+  bool _starting = false;
+  bool _waiting = false;
+  bool _cancelled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _clientId = TextEditingController(
+      text: widget.controller.microsoftClientId,
+    );
+    if (_clientId.text.trim().isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _begin());
+    }
+  }
+
+  @override
+  void dispose() {
+    _cancelled = true;
+    _clientId.dispose();
+    super.dispose();
+  }
+
+  Future<void> _begin() async {
+    if (_starting || _waiting) {
       return;
     }
-    final code = error is LauncherException ? error.code : null;
-    if (code == 'no_account') {
-      final added = await showOfflineAccountDialog(context, controller);
-      if (!added || !context.mounted) {
+    setState(() {
+      _starting = true;
+      _error = null;
+      _code = null;
+    });
+    try {
+      final id = _clientId.text.trim();
+      if (id.isEmpty) {
+        throw LauncherException('请输入 Microsoft 应用（公共客户端）ID。');
+      }
+      if (id != widget.controller.microsoftClientId) {
+        await widget.controller.setMicrosoftClientId(id);
+      }
+      final code = await widget.controller.requestMicrosoftDeviceCode();
+      if (!mounted) {
         return;
       }
-      try {
-        await attempt();
-        if (context.mounted) {
-          showAppSnackBar(context, '游戏已启动。关闭启动器不会结束游戏进程。');
-        }
-      } catch (secondError) {
-        if (context.mounted) {
-          showAppSnackBar(context, describeError(secondError), error: true);
-        }
+      setState(() {
+        _starting = false;
+        _code = code;
+        _waiting = true;
+        _status = code.message.isNotEmpty
+            ? code.message
+            : '请在浏览器中打开验证地址，并输入下面的一次性代码。';
+      });
+      _poll(code);
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _starting = false;
+          _error = describeError(error);
+        });
       }
+    }
+  }
+
+  Future<void> _poll(MicrosoftDeviceCodeInfo code) async {
+    try {
+      await widget.controller.completeMicrosoftLogin(
+        code,
+        isCancelled: () => _cancelled || !mounted,
+        onStatus: (status) {
+          if (mounted && !_cancelled) {
+            setState(() {
+              _status = status;
+              _waiting = true;
+            });
+          }
+        },
+      );
+      if (mounted) {
+        Navigator.of(context).pop(true);
+      }
+    } catch (error) {
+      if (mounted && !_cancelled) {
+        setState(() {
+          _waiting = false;
+          _error = describeError(error);
+        });
+      } else if (mounted) {
+        setState(() => _waiting = false);
+      }
+    }
+  }
+
+  Future<void> _copyCode() async {
+    final code = _code?.userCode;
+    if (code == null) {
       return;
     }
-    showAppSnackBar(context, describeError(error), error: true);
+    await Clipboard.setData(ClipboardData(text: code));
+    if (mounted) {
+      showAppSnackBar(context, '登录代码已复制。');
+    }
   }
+
+  Future<void> _openBrowser() async {
+    final uri = _code?.verificationUri;
+    if (uri == null) {
+      return;
+    }
+    final parsed = Uri.tryParse(uri);
+    if (parsed == null || !parsed.isScheme('https')) {
+      return;
+    }
+    final opened = await openExternalUrl(parsed.toString());
+    if (!opened && mounted) {
+      showAppSnackBar(context, '无法自动打开浏览器，请手动打开上方地址。');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final code = _code;
+    return AlertDialog(
+      icon: const BrandIconTile(brand: 'microsoft', size: 48, iconSize: 26),
+      title: const Text('登录 Microsoft 账户'),
+      content: SizedBox(
+        width: 500,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (code == null) ...[
+                const Text(
+                  '使用 Microsoft OAuth 设备代码登录。需要先在 Azure 应用注册中创建应用（公共客户端），'
+                  '开启“允许公共客户端流”，并把客户端 ID 填到下方。',
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _clientId,
+                  key: const ValueKey('microsoft-client-id-field'),
+                  onSubmitted: (_) => _begin(),
+                  decoration: const InputDecoration(
+                    labelText: 'Azure 公共客户端 ID',
+                    hintText: 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
+                  ),
+                ),
+                if (_error != null) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    _error!,
+                    style: text.bodyMedium?.copyWith(color: scheme.error),
+                  ),
+                ],
+              ] else ...[
+                Text(
+                  '在浏览器中打开以下页面，并输入一次性代码：',
+                  style: text.bodyMedium?.copyWith(color: scheme.onSurface),
+                ),
+                const SizedBox(height: 8),
+                SelectableText(
+                  code.verificationUri,
+                  style: text.bodyLarge?.copyWith(color: scheme.primary),
+                ),
+                const SizedBox(height: 10),
+                SelectableText(
+                  code.userCode,
+                  style: text.displaySmall?.copyWith(
+                    color: scheme.onSurface,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 4,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    FilledButton.tonalIcon(
+                      onPressed: _openBrowser,
+                      icon: const Icon(Icons.open_in_browser, size: 18),
+                      label: const Text('打开浏览器'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _copyCode,
+                      icon: const Icon(Icons.copy, size: 18),
+                      label: const Text('复制代码'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                if (_waiting)
+                  Row(
+                    children: [
+                      const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(child: Text(_status)),
+                    ],
+                  )
+                else if (_status.isNotEmpty)
+                  Text(_status),
+                if (_error != null) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    _error!,
+                    style: text.bodyMedium?.copyWith(color: scheme.error),
+                  ),
+                ],
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () {
+            _cancelled = true;
+            Navigator.of(context).pop(false);
+          },
+          child: const Text('取消'),
+        ),
+        if (code == null)
+          FilledButton(
+            onPressed: _starting ? null : _begin,
+            child: _starting
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text('继续并获取代码'),
+          )
+        else if (!_waiting && _error != null)
+          FilledButton(onPressed: _begin, child: const Text('重试')),
+      ],
+    );
+  }
+}
+
+Future<bool> showSkinSiteLoginDialog(
+  BuildContext context,
+  LauncherController controller,
+) async {
+  final result = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => _SkinSiteLoginDialog(controller: controller),
+  );
+  return result ?? false;
+}
+
+class _SkinSiteLoginDialog extends StatefulWidget {
+  const _SkinSiteLoginDialog({required this.controller});
+
+  final LauncherController controller;
+
+  @override
+  State<_SkinSiteLoginDialog> createState() => _SkinSiteLoginDialogState();
+}
+
+class _SkinSiteLoginDialogState extends State<_SkinSiteLoginDialog> {
+  final _apiRoot = TextEditingController(
+    text: 'https://littleskin.cn/api/yggdrasil',
+  );
+  final _username = TextEditingController();
+  final _password = TextEditingController();
+  String? _error;
+  bool _loading = false;
+
+  @override
+  void dispose() {
+    _apiRoot.dispose();
+    _username.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_loading) {
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      await widget.controller.signInYggdrasil(
+        apiRoot: _apiRoot.text.trim(),
+        username: _username.text.trim(),
+        password: _password.text,
+      );
+      if (mounted) {
+        Navigator.of(context).pop(true);
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _error = describeError(error);
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    return AlertDialog(
+      icon: const Icon(Icons.public),
+      title: const Text('登录皮肤站账户'),
+      content: SizedBox(
+        width: 500,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                '使用支持 Yggdrasil 协议的皮肤站账号。密码只用于本次登录请求，不会保存；'
+                '令牌保存在系统安全凭据库中。启动时会按账户保存的 API 地址注入 authlib-injector。',
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _apiRoot,
+                decoration: const InputDecoration(
+                  labelText: '皮肤站 API 根地址',
+                  hintText: 'https://littleskin.cn/api/yggdrasil',
+                  prefixIcon: Icon(Icons.link),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _username,
+                decoration: const InputDecoration(
+                  labelText: '用户名或邮箱',
+                  prefixIcon: Icon(Icons.person_outline),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _password,
+                obscureText: true,
+                onSubmitted: (_) => _submit(),
+                decoration: const InputDecoration(
+                  labelText: '密码',
+                  prefixIcon: Icon(Icons.lock_outline),
+                ),
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _error!,
+                  style: text.bodyMedium?.copyWith(color: scheme.error),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _loading ? null : () => Navigator.of(context).pop(false),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          key: const ValueKey('skin-site-submit'),
+          onPressed: _loading ? null : _submit,
+          child: _loading
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text('登录皮肤站'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Opens a validated external https URL in the desktop's browser without
+/// passing it through a shell. Returns false when no opener is available.
+Future<bool> openExternalUrl(String url) async {
+  final uri = Uri.tryParse(url);
+  if (uri == null || !uri.isScheme('https') || uri.host.isEmpty) {
+    return false;
+  }
+  try {
+    if (Platform.isWindows) {
+      await Process.start('rundll32', ['url.dll,FileProtocolHandler', url]);
+      return true;
+    }
+    if (Platform.isMacOS) {
+      await Process.start('open', [url]);
+      return true;
+    }
+    if (Platform.isLinux) {
+      await Process.start('xdg-open', [url]);
+      return true;
+    }
+  } catch (_) {
+    // Caller shows a manual fallback message.
+  }
+  return false;
 }

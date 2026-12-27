@@ -126,7 +126,19 @@ class LauncherStore {
           Map<String, dynamic>.from(raw),
         );
         if (instance.versionId.isNotEmpty && seen.add(instance.versionId)) {
-          result.add(instance);
+          final resolved = GamePaths.resolveInstance(
+            instance.gameRoot,
+            instance.gameDir,
+            instance.isolated,
+            paths.legacyGameRoot,
+          );
+          result.add(
+            instance.copyWith(
+              gameRoot: resolved.gameRoot,
+              gameDir: resolved.gameDir,
+              isolated: resolved.isolated,
+            ),
+          );
         }
       }
     }

@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 
 import '../models/models.dart';
+import 'download_source.dart';
 import 'network.dart';
 
 /// Read-only access to Mojang's public version metadata.
@@ -19,8 +20,10 @@ class MojangRepository {
 
   final http.Client _client;
 
-  Future<VersionManifest> fetchVersionManifest() async {
-    final json = await _getJson(Uri.parse(versionManifestUrl));
+  Future<VersionManifest> fetchVersionManifest({
+    DownloadSource source = DownloadSource.official,
+  }) async {
+    final json = await _getJson(Uri.parse(source.manifestUrl));
     try {
       return VersionManifest.fromJson(json);
     } on FormatException catch (error) {
@@ -31,8 +34,11 @@ class MojangRepository {
     }
   }
 
-  Future<Map<String, dynamic>> fetchVersionJson(VersionSummary version) async {
-    return _getJson(_requireHttps(version.url));
+  Future<Map<String, dynamic>> fetchVersionJson(
+    VersionSummary version, {
+    DownloadSource source = DownloadSource.official,
+  }) async {
+    return _getJson(_requireHttps(source.rewrite(version.url)));
   }
 
   Future<Map<String, dynamic>> _getJson(Uri uri) async {

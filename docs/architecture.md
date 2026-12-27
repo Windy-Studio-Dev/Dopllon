@@ -270,11 +270,14 @@ POSIX 分支为 `pipe` + 两次 `fork` + `setsid`，孙进程重定向 stdin/std
   `.minecraft`。
 - **命令**：仅通过 `CreateProcessW` 传 argv 列表（不经过 shell）；Windows 引号规则；
   所有参数拒绝内嵌 NUL；核心没有 `system`/`popen` 调用。
-- **账户隐私**：当前仅能创建离线账户，保存玩家名与本地 UUID；不向 Mojang 发送。
-  开始页皮肤渲染对离线账户只读取随应用打包的默认 Steve 图，不产生网络请求；仅当账户
-  类型不是 `offline` 时才向公开的 `mc-heads.net` 渲染端点发送 UUID（不带令牌），失败
-  回退到默认图。未来微软/皮肤站令牌必须存系统凭据库（Windows Credential Manager /
-  Keychain / libsecret），不进入 `state/*.json`、日志或 README。
+- **账户隐私**：支持离线、Microsoft 与皮肤站 / Yggdrasil 三类账户。离线账户保存玩家名
+  与本地 UUID，不向 Mojang 发送。开始页皮肤渲染对离线账户和皮肤站账户只读取随应用
+  打包的默认 Steve 图，不产生网络请求；目前仅 `microsoft` 类型的账户向公开的
+  `mc-heads.net` 渲染端点发送 UUID（不带令牌），失败回退到默认图。Microsoft 与皮肤站
+  的访问 / 刷新令牌及 XSTS 相关材料只存在系统凭据库（当前 Windows 实现通过 `win32`
+  FFI 直接调用 Windows Credential Manager；macOS Keychain 与 Linux libsecret 尚未
+  实现，相应平台会明确失败），不进入 `state/*.json`、日志或 README。密码只用于当次
+  Yggdrasil 登录请求，不保存。
 - **更新/分发**：尚未实现自动更新、代码签名与可复现构建；这些进入路线图而不是当前
   安全承诺。
 
@@ -315,15 +318,19 @@ POSIX 分支为 `pipe` + 两次 `fork` + `setsid`，孙进程重定向 stdin/std
   JSON。覆盖离线 UUID 参考向量、真实清单安装计划、合成规则/库/特性/窗口、启动参数、
   继承版本与路径穿越拒绝、不覆盖发布、真正启动一个独立子进程并等待它自行退出。
 - **Dart/Flutter 单元与集成测试**：`test/models_test.dart`（模型、设置、清单缓存、
-  Java 版本解析）；`test/download_manager_test.dart` 使用本地 HTTP 服务与真实
-  `dopllon_core.dll`，覆盖下载→校验→发布、重复跳过、已有文件冲突、坏摘要不落目标、
-  路径穿越；`integration_test/app_smoke_test.dart` 驱动真实桌面应用走账户→首页→游戏库
-  →模组→设置→启动的流程并导出 UI 截图（需预置冒烟实例与 Java）。
+  Java 版本解析）；`test/settings_source_test.dart`（下载源、路径与隔离布局、旧记录
+  兼容）；`test/auth_test.dart`（Microsoft 设备代码、Xbox / XSTS / Minecraft 交换、
+  刷新、过期与错误、Yggdrasil 登录与 authlib-injector 校验，共 25 项）；
+  `test/windows_vault_test.dart`（真实 Windows Credential Manager 读写、覆盖与删除）；
+  `test/download_manager_test.dart` 使用本地 HTTP 服务与真实 `dopllon_core.dll`，覆盖
+  下载→校验→发布、重复跳过、已有文件冲突、坏摘要不落目标、路径穿越；
+  `integration_test/app_smoke_test.dart` 驱动真实桌面应用走账户→首页→游戏库→模组→
+  设置（含下载设置）→启动的流程并导出 7 张 UI 截图（需预置冒烟实例与 Java）。
 - **真实冒烟**：`tool/smoke_minecraft.dart --install-only` 在独立数据目录完整下载当前
   正式版 26.4.1（5483 个受管文件、约 618 MB），`--launch-only` 以离线账户启动独立
   Java 进程。具体结果与限制见 `docs/verification.md`。
 - **界面**：当前集成流程从真实 Windows 应用走账户→首页（含玩家皮肤档案）→游戏库→
-  模组→设置→启动，并导出六张截图。界面与图标规则见 `docs/design.md`。
+  模组→设置→下载设置→启动，并导出七张截图。界面与图标规则见 `docs/design.md`。
 
 ## 12. 当前已知缺口
 
@@ -332,29 +339,42 @@ POSIX 分支为 `pipe` + 两次 `fork` + `setsid`，孙进程重定向 stdin/std
 - Java 不自动下载；仅检测与手动指定。
 - Linux/macOS 只有 POSIX 核心代码和 Flutter 脚手架，未构建/实机验证；移动端未开始。
 - UI 仅中文；无代理图形设置、无多语言、无自动更新/代码签名。
-- 当前安装目标是共享实例根目录（`minecraft/`）；多个游戏版本共享存档目录，尚无隔离的
-  多实例或“创建实例/复制实例”界面。
-- 微软/皮肤站/Mod 功能仍在路线图；当前不包含任何令牌存储或 Mod 网络代码。
+- 版本隔离按版本 ID 创建 `<游戏根目录>/instances/<versionId>/`，尚无多实例重命名、
+  “创建实例/复制实例”或迁移已有实例的界面。新隔离实例的完整下载/启动尚未做真实
+  端到端验证；关闭隔离时仍使用共享游戏根目录。
+- Microsoft 与皮肤站/Yggdrasil 登录服务、UI 与 Windows 凭据库已实现并通过 Mock /
+  单元测试，真实账号登录进入服务器仍待发布前验证。Mod 网络与安装代码尚未实现。
 
 ## 13. 许可证与第三方
 
 自有源码采用 LGPL-3.0-or-later；见仓库根目录 `LICENSE` 与 `COPYING`。第三方
 `nlohmann/json` 为 MIT，许可证随 `native/third_party/nlohmann/LICENSE.MIT` 保存。
-Phosphor 图标字体为 MIT（`assets/fonts/Phosphor-LICENSE.txt`）；`selfh.st/icons` 的
-Minecraft 草方块为 CC BY 4.0；SVG Logos 的 Java / Microsoft 图标为 CC0 1.0。
+通用界面图标使用 Flutter / Material 3 的 Material Icons（Apache 2.0）；历史 Phosphor
+字体已移除。`selfh.st/icons` 的 Minecraft 草方块为 CC BY 4.0；SVG Logos 的 Java /
+Microsoft 图标为 CC0 1.0。应用徽标为项目所有者提供的蓝色几何折叠徽标。
 Minecraft 文字标志、默认 Steve 皮肤与游戏品牌属于 Mojang Studios / Microsoft，不在
 本项目 LGPL 授权范围内。完整声明见 `THIRD_PARTY_NOTICES.md`。Flutter 生成的平台
 脚手架保留其原始许可与 NOTICES。
 
 ## 14. 界面层速览
 
-- `lib/src/ui/shell.dart`：无品牌徽标的窗口 chrome（仅窗口控制按钮）、68 px 图标轨与
-  页面切换；页面标题由各页面自身的 `PageHeader` 承担。
-- `lib/src/ui/theme.dart`：默认深色的 Material 3 颜色/按钮/输入/对话框 token；无
-  背景渐变、无彩色图标块。
-- `lib/src/ui/pages/home_page.dart`：主页三区布局（主栏启动卡片与实例列表、右侧玩家
-  档案/运行环境/最近版本）；启动结果由控制器管理，UI 不持有 Java 进程对象。
+- `lib/src/ui/shell.dart`：Material 3 壳层。`NavigationRail`（≥1240 px 时展开为带
+  标签的 extended rail，顶部是“安装新版本”小 FAB，窄窗口为紧凑图标轨 + 标签），顶部
+  `AppBar` 带应用名、主题切换、关于和窗口控制按钮；页面标题由各页面自身的
+  `PageHeader` 承担。
+- `lib/src/ui/theme.dart`：由单一蓝色种子 `0xFF1469E8` 通过 `ColorScheme.fromSeed`
+  生成浅色 / 深色 Material 3 语义色角色；组件使用标准按钮、输入框、对话框与卡片 token，
+  无渐变、无自造图标字体。
+- `lib/src/ui/pages/home_page.dart`：单列可滚动 M3 首页——启动卡片（Minecraft 文字
+  标志、实例信息、主按钮和版本下拉）、玩家档案卡、运行环境卡（Java、内存、游戏目录）
+  与已安装版本列表；启动结果由控制器管理，UI 不持有 Java 进程对象。
+- `lib/src/ui/pages/settings_page.dart`：M3 分区设置页（Java、游戏、下载、通用、外观、
+  关于）；“下载”分区提供官方源 / BMCLAPI 分段切换、系统目录选择、恢复默认与版本隔离
+  开关，并标明作用范围。
+- `lib/src/ui/pages/accounts_page.dart`、`lib/src/ui/dialogs.dart`：账户页与各登录 /
+  离线账户 / 版本选择 / Java 路径对话框，包含 Microsoft 设备代码（打开浏览器、复制
+  代码、取消/超时/错误）与皮肤站 Yggdrasil 表单。
 - `lib/src/ui/widgets/minecraft_visuals.dart`、`player_skin.dart`：官方 Minecraft
   标志、真实图标、实例列表行与角色皮肤卡；UI 只读取账户与实例模型。
-- `lib/src/ui/widgets/dopllon_icons.dart`：由 Phosphor 字体生成的普通 `IconData`
-  常量（不是自绘图标）。旧的自绘方块/像素风景已删除。
+- `lib/src/ui/widgets/material_icons.dart`、`dopllon_icons.dart`：Material Icons
+  映射及其兼容 shim（全部界面使用内置 Material 图标，不依赖 Phosphor 字体）。

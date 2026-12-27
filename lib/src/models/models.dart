@@ -317,6 +317,7 @@ class AccountRecord {
     required this.compactUuid,
     required this.kind,
     required this.createdAt,
+    this.skinSiteApiRoot,
   });
 
   factory AccountRecord.offline(OfflineIdentity identity) {
@@ -338,6 +339,9 @@ class AccountRecord {
       compactUuid: _string(json, 'compactUuid'),
       kind: AccountKind.fromName(json['kind']),
       createdAt: _dateTime(json['createdAt']) ?? DateTime.now(),
+      skinSiteApiRoot: _string(json, 'skinSiteApiRoot').isEmpty
+          ? null
+          : _string(json, 'skinSiteApiRoot'),
     );
   }
 
@@ -348,6 +352,10 @@ class AccountRecord {
   final AccountKind kind;
   final DateTime createdAt;
 
+  /// API root of the Yggdrasil-compatible skin site. Only set for
+  /// [AccountKind.skinSite] accounts; never contains a password or token.
+  final String? skinSiteApiRoot;
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'name': name,
@@ -355,9 +363,10 @@ class AccountRecord {
     'compactUuid': compactUuid,
     'kind': kind.name,
     'createdAt': _dateTimeJson(createdAt),
+    if (skinSiteApiRoot != null) 'skinSiteApiRoot': skinSiteApiRoot,
   };
 
-  AccountRecord copyWith({String? name}) {
+  AccountRecord copyWith({String? name, Object? skinSiteApiRoot = _unset}) {
     return AccountRecord(
       id: id,
       name: name ?? this.name,
@@ -365,6 +374,9 @@ class AccountRecord {
       compactUuid: compactUuid,
       kind: kind,
       createdAt: createdAt,
+      skinSiteApiRoot: identical(skinSiteApiRoot, _unset)
+          ? this.skinSiteApiRoot
+          : skinSiteApiRoot as String?,
     );
   }
 }
@@ -408,30 +420,65 @@ enum AppThemePreference {
   static AppThemePreference fromName(Object? value) {
     return AppThemePreference.values.firstWhere(
       (preference) => preference.name == value,
-      orElse: () => AppThemePreference.dark,
+      orElse: () => AppThemePreference.system,
     );
   }
 }
+
+/// Where game metadata and files are downloaded from. Every file is still
+/// checked against the SHA-1 published by Mojang's metadata, regardless of
+/// which source delivered it.
+enum DownloadSource {
+  official,
+  bmclapi;
+
+  static DownloadSource fromName(Object? value) {
+    return DownloadSource.values.firstWhere(
+      (source) => source.name == value,
+      orElse: () => DownloadSource.official,
+    );
+  }
+}
+
+/// Default Microsoft OAuth client ID, supplied at build time with
+/// `--dart-define=DOPLLON_MS_CLIENT_ID=...`. Empty means the user must enter
+/// an Azure application (public client) ID in settings before MSA login.
+const String kDefaultMicrosoftClientId = String.fromEnvironment(
+  'DOPLLON_MS_CLIENT_ID',
+  defaultValue: '',
+);
 
 const Object _unset = Object();
 
 class AppSettings {
   const AppSettings({
     this.memoryMb = 2048,
-    this.theme = AppThemePreference.dark,
+    this.theme = AppThemePreference.system,
     this.javaPath,
     this.targetVersionId,
+    this.downloadSource = DownloadSource.official,
+    this.gameDirectory,
+    this.isolateVersions = true,
+    this.microsoftClientId,
   });
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
     final memory = _integer(json, 'memoryMb', fallback: 2048).clamp(512, 8192);
     final javaPath = _string(json, 'javaPath');
     final targetVersionId = _string(json, 'targetVersionId');
+    final gameDirectory = _string(json, 'gameDirectory').trim();
+    final microsoftClientId = _string(json, 'microsoftClientId').trim();
     return AppSettings(
       memoryMb: memory,
       theme: AppThemePreference.fromName(json['theme']),
       javaPath: javaPath.isEmpty ? null : javaPath,
       targetVersionId: targetVersionId.isEmpty ? null : targetVersionId,
+      downloadSource: DownloadSource.fromName(json['downloadSource']),
+      gameDirectory: gameDirectory.isEmpty ? null : gameDirectory,
+      isolateVersions: json['isolateVersions'] is bool
+          ? json['isolateVersions'] as bool
+          : true,
+      microsoftClientId: microsoftClientId.isEmpty ? null : microsoftClientId,
     );
   }
 
@@ -442,11 +489,29 @@ class AppSettings {
   final String? javaPath;
   final String? targetVersionId;
 
+  /// Download source for future metadata/file requests.
+  final DownloadSource downloadSource;
+
+  /// Base directory for future game installs. `null` means the legacy
+  /// Dopllon-owned default `<data root>/minecraft`.
+  final String? gameDirectory;
+
+  /// Whether new installs put saves/mods/config in an instance-specific
+  /// game directory. Instances remember the mode they were installed with.
+  final bool isolateVersions;
+
+  /// Optional override for the Microsoft OAuth public client ID.
+  final String? microsoftClientId;
+
   AppSettings copyWith({
     int? memoryMb,
     AppThemePreference? theme,
     Object? javaPath = _unset,
     Object? targetVersionId = _unset,
+    DownloadSource? downloadSource,
+    Object? gameDirectory = _unset,
+    bool? isolateVersions,
+    Object? microsoftClientId = _unset,
   }) {
     return AppSettings(
       memoryMb: memoryMb ?? this.memoryMb,
@@ -457,6 +522,14 @@ class AppSettings {
       targetVersionId: identical(targetVersionId, _unset)
           ? this.targetVersionId
           : targetVersionId as String?,
+      downloadSource: downloadSource ?? this.downloadSource,
+      gameDirectory: identical(gameDirectory, _unset)
+          ? this.gameDirectory
+          : gameDirectory as String?,
+      isolateVersions: isolateVersions ?? this.isolateVersions,
+      microsoftClientId: identical(microsoftClientId, _unset)
+          ? this.microsoftClientId
+          : microsoftClientId as String?,
     );
   }
 
@@ -465,6 +538,10 @@ class AppSettings {
     'theme': theme.name,
     'javaPath': javaPath,
     'targetVersionId': targetVersionId,
+    'downloadSource': downloadSource.name,
+    'gameDirectory': gameDirectory,
+    'isolateVersions': isolateVersions,
+    'microsoftClientId': microsoftClientId,
   };
 }
 
@@ -491,6 +568,9 @@ class InstalledInstance {
     this.lastPlayedAt,
     this.fileCount = 0,
     this.totalBytes = 0,
+    this.gameRoot = '',
+    this.gameDir = '',
+    this.isolated = false,
   });
 
   factory InstalledInstance.fromJson(Map<String, dynamic> json) {
@@ -502,6 +582,9 @@ class InstalledInstance {
       lastPlayedAt: _dateTime(json['lastPlayedAt']),
       fileCount: _integer(json, 'fileCount'),
       totalBytes: _integer(json, 'totalBytes'),
+      gameRoot: _string(json, 'gameRoot'),
+      gameDir: _string(json, 'gameDir'),
+      isolated: json['isolated'] is bool ? json['isolated'] as bool : false,
     );
   }
 
@@ -513,7 +596,23 @@ class InstalledInstance {
   final int fileCount;
   final int totalBytes;
 
-  InstalledInstance copyWith({DateTime? lastPlayedAt}) {
+  /// Absolute base directory containing `versions/`, `libraries/`, `assets/`
+  /// and (for isolated installs) `instances/`. Empty on legacy v0.1 records;
+  /// callers resolve that to `<data root>/minecraft`.
+  final String gameRoot;
+
+  /// Absolute working directory supplied to the game as `--gameDir`.
+  final String gameDir;
+
+  /// True when saves/mods/config live in a per-version directory.
+  final bool isolated;
+
+  InstalledInstance copyWith({
+    DateTime? lastPlayedAt,
+    String? gameRoot,
+    String? gameDir,
+    bool? isolated,
+  }) {
     return InstalledInstance(
       versionId: versionId,
       type: type,
@@ -522,6 +621,9 @@ class InstalledInstance {
       lastPlayedAt: lastPlayedAt ?? this.lastPlayedAt,
       fileCount: fileCount,
       totalBytes: totalBytes,
+      gameRoot: gameRoot ?? this.gameRoot,
+      gameDir: gameDir ?? this.gameDir,
+      isolated: isolated ?? this.isolated,
     );
   }
 
@@ -533,6 +635,9 @@ class InstalledInstance {
     'lastPlayedAt': _dateTimeJson(lastPlayedAt),
     'fileCount': fileCount,
     'totalBytes': totalBytes,
+    'gameRoot': gameRoot,
+    'gameDir': gameDir,
+    'isolated': isolated,
   };
 }
 

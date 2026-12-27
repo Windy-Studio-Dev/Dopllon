@@ -12,6 +12,9 @@ import 'src/data/app_paths.dart';
 import 'src/data/launcher_store.dart';
 import 'src/error_text.dart';
 import 'src/services/download_manager.dart';
+import 'src/services/auth/microsoft_auth_service.dart';
+import 'src/services/auth/token_vault.dart';
+import 'src/services/auth/yggdrasil_auth_service.dart';
 import 'src/services/java_detector.dart';
 import 'src/services/minecraft_installer.dart';
 import 'src/services/minecraft_launcher.dart';
@@ -45,6 +48,16 @@ Future<void> main() async {
       paths: paths,
       core: core,
     );
+    final tokenVault = SecureTokenVault();
+    final microsoftAuth = MicrosoftAuthService(
+      client: httpClient,
+      vault: tokenVault,
+    );
+    final yggdrasilAuth = YggdrasilAuthService(
+      client: httpClient,
+      vault: tokenVault,
+      cacheDirectory: paths.cacheDir,
+    );
     final controller = LauncherController(
       paths: paths,
       core: core,
@@ -55,6 +68,8 @@ Future<void> main() async {
       launcher: minecraftLauncher,
       javaDetector: javaDetector,
       httpClient: httpClient,
+      microsoftAuth: microsoftAuth,
+      yggdrasilAuth: yggdrasilAuth,
     );
     await controller.initialize();
     runApp(DopllonApp(controller: controller));

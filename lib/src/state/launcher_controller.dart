@@ -14,6 +14,9 @@ import '../data/launcher_store.dart';
 import '../error_text.dart';
 import '../models/models.dart';
 import '../services/download_manager.dart';
+import '../services/auth/auth_models.dart';
+import '../services/auth/microsoft_auth_service.dart';
+import '../services/auth/yggdrasil_auth_service.dart';
 import '../services/java_detector.dart';
 import '../services/minecraft_installer.dart';
 import '../services/minecraft_launcher.dart';
@@ -38,6 +41,8 @@ class LauncherController extends ChangeNotifier {
     required this.launcher,
     required this.javaDetector,
     required this.httpClient,
+    required this.microsoftAuth,
+    required this.yggdrasilAuth,
   });
 
   final AppPaths paths;
@@ -49,6 +54,8 @@ class LauncherController extends ChangeNotifier {
   final MinecraftLauncherService launcher;
   final JavaDetector javaDetector;
   final http.Client httpClient;
+  final MicrosoftAuthService microsoftAuth;
+  final YggdrasilAuthService yggdrasilAuth;
 
   bool _disposed = false;
   bool _initializing = true;
@@ -97,6 +104,16 @@ class LauncherController extends ChangeNotifier {
   bool get launching => _launching;
   InstallProgress? get installProgress => _installProgress;
   String? get installError => _installError;
+  DownloadSource get downloadSource => _settings.downloadSource;
+  bool get isolateVersions => _settings.isolateVersions;
+
+  /// Base directory used by the next game install.
+  String get gameDirectory =>
+      p.normalize(p.absolute(_settings.gameDirectory ?? paths.legacyGameRoot));
+
+  /// Non-empty when Microsoft login has a public client ID available.
+  String get microsoftClientId =>
+      (_settings.microsoftClientId ?? kDefaultMicrosoftClientId).trim();
 
   VersionSummary? get targetVersion {
     final manifest = _manifest;
@@ -169,7 +186,9 @@ class LauncherController extends ChangeNotifier {
     _versionsError = null;
     _notify();
     try {
-      final manifest = await repository.fetchVersionManifest();
+      final manifest = await repository.fetchVersionManifest(
+        source: _settings.downloadSource,
+      );
       if (_disposed) {
         return;
       }
@@ -234,6 +253,50 @@ class LauncherController extends ChangeNotifier {
 
   Future<void> setThemePreference(AppThemePreference preference) async {
     await _updateSettings(_settings.copyWith(theme: preference));
+  }
+
+  Future<void> setDownloadSource(DownloadSource source) async {
+    if (_settings.downloadSource == source) {
+      return;
+    }
+    if (_busy) {
+      throw LauncherException('正在安装游戏，请等待完成后再切换下载源');
+    }
+    await _updateSettings(_settings.copyWith(downloadSource: source));
+    await refreshVersions();
+  }
+
+  Future<void> setGameDirectory(String? input) async {
+    if (_busy) {
+      throw LauncherException('正在安装游戏，请等待完成后再修改下载目录');
+    }
+    final trimmed = input?.trim() ?? '';
+    String? normalized;
+    if (trimmed.isNotEmpty) {
+      normalized = p.normalize(p.absolute(trimmed));
+      final type = await FileSystemEntity.type(normalized);
+      if (type == FileSystemEntityType.file ||
+          type == FileSystemEntityType.link) {
+        throw LauncherException('这个路径是一个文件，请选择一个目录');
+      }
+      try {
+        await Directory(normalized).create(recursive: true);
+      } on FileSystemException catch (error) {
+        throw LauncherException('无法使用这个目录：${error.message}');
+      }
+    }
+    await _updateSettings(_settings.copyWith(gameDirectory: normalized));
+  }
+
+  Future<void> setIsolateVersions(bool value) async {
+    await _updateSettings(_settings.copyWith(isolateVersions: value));
+  }
+
+  Future<void> setMicrosoftClientId(String? input) async {
+    final trimmed = input?.trim() ?? '';
+    await _updateSettings(
+      _settings.copyWith(microsoftClientId: trimmed.isEmpty ? null : trimmed),
+    );
   }
 
   Future<void> setMemoryMb(int memoryMb) async {
@@ -380,9 +443,14 @@ class LauncherController extends ChangeNotifier {
 
   Future<void> removeAccount(String accountId) async {
     final previous = _accounts;
-    final remaining = _accounts.accounts
-        .where((account) => account.id != accountId)
-        .toList();
+    AccountRecord? removed;
+    final remaining = _accounts.accounts.where((account) {
+      if (account.id == accountId) {
+        removed = account;
+        return false;
+      }
+      return true;
+    }).toList();
     if (remaining.length == _accounts.accounts.length) {
       return;
     }
@@ -391,6 +459,82 @@ class LauncherController extends ChangeNotifier {
       active = remaining.isEmpty ? null : remaining.first.id;
     }
     _accounts = AccountState(accounts: remaining, activeAccountId: active);
+    _notify();
+    try {
+      await store.saveAccounts(_accounts);
+    } catch (error) {
+      _accounts = previous;
+      _notify();
+      throw LauncherException('保存账户失败：${describeError(error)}');
+    }
+    if (removed != null) {
+      try {
+        if (removed!.kind == AccountKind.microsoft) {
+          await microsoftAuth.signOut(removed!);
+        } else if (removed!.kind == AccountKind.skinSite) {
+          await yggdrasilAuth.signOut(removed!);
+        }
+      } catch (_) {
+        // Removing the local account record is the user-facing operation;
+        // clearing a secure-store entry must not make it fail.
+      }
+    }
+  }
+
+  Future<MicrosoftDeviceCodeInfo> requestMicrosoftDeviceCode() async {
+    final clientId = microsoftClientId;
+    if (clientId.isEmpty) {
+      throw LauncherException(
+        '尚未配置 Microsoft 应用 ID。请填写 Azure 公共客户端 ID 后再登录。',
+        code: 'microsoft_client_id_missing',
+      );
+    }
+    return microsoftAuth.requestDeviceCode(clientId: clientId);
+  }
+
+  Future<AccountRecord> completeMicrosoftLogin(
+    MicrosoftDeviceCodeInfo code, {
+    bool Function()? isCancelled,
+    void Function(String status)? onStatus,
+  }) async {
+    final clientId = microsoftClientId;
+    if (clientId.isEmpty) {
+      throw LauncherException(
+        '尚未配置 Microsoft 应用 ID。请填写 Azure 公共客户端 ID 后再登录。',
+        code: 'microsoft_client_id_missing',
+      );
+    }
+    final account = await microsoftAuth.awaitLogin(
+      clientId: clientId,
+      code: code,
+      isCancelled: isCancelled,
+      onStatus: onStatus,
+    );
+    await _saveAuthenticatedAccount(account);
+    return account;
+  }
+
+  Future<AccountRecord> signInYggdrasil({
+    required String apiRoot,
+    required String username,
+    required String password,
+  }) async {
+    final account = await yggdrasilAuth.signIn(
+      apiRoot: apiRoot,
+      username: username,
+      password: password,
+    );
+    await _saveAuthenticatedAccount(account);
+    return account;
+  }
+
+  Future<void> _saveAuthenticatedAccount(AccountRecord account) async {
+    final previous = _accounts;
+    final next = [
+      ..._accounts.accounts.where((item) => item.id != account.id),
+      account,
+    ];
+    _accounts = _accounts.copyWith(accounts: next, activeAccountId: account.id);
     _notify();
     try {
       await store.saveAccounts(_accounts);
@@ -434,6 +578,9 @@ class LauncherController extends ChangeNotifier {
       final instance = await installer.install(
         target,
         onProgress: _setInstallProgress,
+        gameRoot: gameDirectory,
+        isolateVersions: _settings.isolateVersions,
+        source: _settings.downloadSource,
       );
       final next = [
         ..._installed.where((item) => item.versionId != instance.versionId),
@@ -527,11 +674,37 @@ class LauncherController extends ChangeNotifier {
     _launching = true;
     _notify();
     try {
+      final LaunchCredentials credentials;
+      switch (account.kind) {
+        case AccountKind.offline:
+          credentials = const LaunchCredentials(
+            accessToken: '0',
+            userType: 'legacy',
+          );
+          break;
+        case AccountKind.microsoft:
+          final clientId = microsoftClientId;
+          if (clientId.isEmpty) {
+            throw LauncherException(
+              '尚未配置 Microsoft 应用 ID，请先在账户页填写 Azure 公共客户端 ID。',
+              code: 'microsoft_client_id_missing',
+            );
+          }
+          credentials = await microsoftAuth.credentialsForLaunch(
+            account,
+            clientId: clientId,
+          );
+          break;
+        case AccountKind.skinSite:
+          credentials = await yggdrasilAuth.credentialsForLaunch(account);
+          break;
+      }
       final outcome = await launcher.launch(
         instance: instance,
         account: account,
         java: java,
         memoryMb: _settings.memoryMb,
+        credentials: credentials,
       );
       _running = outcome.running;
       _installProgress = null;

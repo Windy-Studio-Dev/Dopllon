@@ -19,6 +19,8 @@ dependencies:
   convert: ^3.1.2
   window_manager: ^0.5.1
   flutter_svg: ^2.2.0
+  file_selector: ^1.1.0
+  win32: ^6.4.0
 
 dev_dependencies:
   integration_test:
@@ -33,10 +35,3 @@ flutter:
     - assets/branding/
     - assets/icons/
     - assets/skins/
-  fonts:
-    - family: PhosphorRegular
-      fonts:
-        - asset: assets/fonts/Phosphor.ttf
-    - family: PhosphorFill
-      fonts:
-        - asset: assets/fonts/Phosphor-Fill.ttf

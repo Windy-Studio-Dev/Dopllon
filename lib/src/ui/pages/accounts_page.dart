@@ -3,14 +3,13 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import '../widgets/dopllon_icons.dart';
-
 import '../../error_text.dart';
 import '../../models/models.dart';
 import '../../state/launcher_controller.dart';
 import '../dialogs.dart';
 import '../widgets/common.dart';
 import '../widgets/minecraft_visuals.dart';
+import '../widgets/player_skin.dart';
 
 class AccountsPage extends StatelessWidget {
   const AccountsPage({super.key, required this.controller});
@@ -21,6 +20,20 @@ class AccountsPage extends StatelessWidget {
     final added = await showOfflineAccountDialog(context, controller);
     if (added && context.mounted) {
       showAppSnackBar(context, '离线账户已添加并设为当前账户。');
+    }
+  }
+
+  Future<void> _loginMicrosoft(BuildContext context) async {
+    final added = await showMicrosoftLoginDialog(context, controller);
+    if (added && context.mounted) {
+      showAppSnackBar(context, 'Microsoft 账户已登录并设为当前账户。');
+    }
+  }
+
+  Future<void> _loginSkinSite(BuildContext context) async {
+    final added = await showSkinSiteLoginDialog(context, controller);
+    if (added && context.mounted) {
+      showAppSnackBar(context, '皮肤站账户已登录并设为当前账户。');
     }
   }
 
@@ -42,7 +55,7 @@ class AccountsPage extends StatelessWidget {
       context,
       title: '移除账户？',
       message:
-          '只会移除 Dopllon 保存的「${account.name}」账户记录，'
+          '只会移除 Dopllon 保存的「${account.name}」账户记录和系统凭据库中的令牌；'
           '不会修改任何游戏存档、设置或模组。',
       confirmLabel: '移除账户',
       destructive: true,
@@ -65,43 +78,45 @@ class AccountsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
     final active = controller.activeAccount;
     final accounts = controller.accounts.accounts;
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(40, 28, 40, 48),
+      padding: const EdgeInsets.fromLTRB(32, 24, 32, 48),
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1080),
+          constraints: const BoxConstraints(maxWidth: 1180),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const PageHeader(title: '账户', subtitle: '管理你的游戏身份与登录方式'),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
               if (active != null)
-                _ActiveAccountPanel(account: active)
+                _ActiveAccountCard(account: active)
               else
                 const InfoBanner(
-                  icon: DopllonIcons.userPlus,
+                  icon: Icons.person_add_outlined,
                   title: '还没有活动账户',
-                  message:
-                      '先添加一个离线账户。它只在本机生成 UUID，不向 Mojang 验证，'
-                      '适合单人游戏和离线测试。',
+                  message: '先添加一个离线账户，或登录 Microsoft 账户 / 皮肤站账户。',
                 ),
               const SizedBox(height: 24),
-              const SectionHeader(
-                title: '添加账户',
-                subtitle: '离线账户现在可用；微软账户与皮肤站账户会在后续里程碑接入。',
+              Text(
+                '添加账户',
+                style: text.headlineSmall?.copyWith(color: scheme.onSurface),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 4),
+              Text(
+                '离线、Microsoft 设备代码与 Yggdrasil 皮肤站登录均已接入；凭据只保存在系统安全凭据库。',
+                style: text.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 14),
               LayoutBuilder(
                 builder: (context, constraints) {
                   final width = constraints.maxWidth;
-                  final columns = width >= 980
-                      ? 3
-                      : width >= 640
-                      ? 2
-                      : 1;
+                  final columns = width >= 920 ? 3 : (width >= 620 ? 2 : 1);
                   const gap = 12.0;
                   final cardWidth = (width - gap * (columns - 1)) / columns;
                   return Wrap(
@@ -111,16 +126,18 @@ class AccountsPage extends StatelessWidget {
                       SizedBox(
                         width: cardWidth,
                         child: _ProviderCard(
-                          icon: DopllonIcons.user,
+                          leading: const CircleAvatar(
+                            child: Icon(Icons.person_outline),
+                          ),
                           title: '离线账户',
-                          badge: '现在可用',
-                          available: true,
-                          description:
-                              '用玩家名在本地生成 UUID，不连接 Mojang 验证服务器。'
-                              '适合单人游戏、离线测试与局域网联机。',
-                          button: FilledButton.icon(
+                          badge: '本地',
+                          description: '用玩家名在本地生成 UUID，不连接 Mojang 验证服务器。适合单人游戏、离线测试与局域网联机。',
+                          button: FilledButton.tonalIcon(
                             onPressed: () => _addOffline(context),
-                            icon: const Icon(DopllonIcons.userPlus, size: 18),
+                            icon: const Icon(
+                              Icons.person_add_outlined,
+                              size: 18,
+                            ),
                             label: const Text('添加离线账户'),
                           ),
                         ),
@@ -128,33 +145,36 @@ class AccountsPage extends StatelessWidget {
                       SizedBox(
                         width: cardWidth,
                         child: _ProviderCard(
-                          icon: DopllonIcons.appWindow,
-                          brandIcon: 'microsoft',
+                          leading: const BrandIconTile(
+                            brand: 'microsoft',
+                            size: 44,
+                            iconSize: 24,
+                          ),
                           title: 'Microsoft 账户',
-                          badge: '下一里程碑',
-                          description:
-                              '通过 OAuth 设备代码登录，换取 Xbox Live、XSTS 与 '
-                              'Minecraft 服务令牌。令牌将保存在系统凭据库中。',
+                          badge: controller.microsoftClientId.isEmpty
+                              ? '需应用 ID'
+                              : '已配置',
+                          description: '通过 OAuth 设备代码登录，换取 Xbox Live、XSTS 与 Minecraft 令牌。令牌仅保存在系统安全凭据库，不进入 state JSON。',
                           button: FilledButton.tonalIcon(
-                            onPressed: null,
-                            icon: const Icon(DopllonIcons.lockKey, size: 18),
-                            label: const Text('即将支持'),
+                            onPressed: () => _loginMicrosoft(context),
+                            icon: const Icon(Icons.login, size: 18),
+                            label: const Text('登录 Microsoft'),
                           ),
                         ),
                       ),
                       SizedBox(
                         width: cardWidth,
                         child: _ProviderCard(
-                          icon: DopllonIcons.globeHemisphereWest,
+                          leading: const CircleAvatar(
+                            child: Icon(Icons.public),
+                          ),
                           title: '皮肤站账户',
-                          badge: '规划中',
-                          description:
-                              '通过 authlib-injector 接入 Yggdrasil 验证与皮肤站；'
-                              '未来可为不同实例选择验证服务器。',
+                          badge: 'Yggdrasil',
+                          description: '使用支持 Yggdrasil 协议的皮肤站账号。令牌保存在系统安全凭据库；启动时通过 authlib-injector 连接对应 API。',
                           button: FilledButton.tonalIcon(
-                            onPressed: null,
-                            icon: const Icon(DopllonIcons.lockKey, size: 18),
-                            label: const Text('即将支持'),
+                            onPressed: () => _loginSkinSite(context),
+                            icon: const Icon(Icons.login, size: 18),
+                            label: const Text('登录皮肤站'),
                           ),
                         ),
                       ),
@@ -163,18 +183,28 @@ class AccountsPage extends StatelessWidget {
                 },
               ),
               if (accounts.isNotEmpty) ...[
-                const SizedBox(height: 24),
-                SectionHeader(
-                  title: '全部账户',
-                  subtitle: '同一时间使用一个活动账户；切换不会改动任何游戏文件。',
-                  trailing: StatusPill('${accounts.length} 个账户', dense: true),
+                const SizedBox(height: 26),
+                Row(
+                  children: [
+                    Text(
+                      '全部账户',
+                      style: text.headlineSmall?.copyWith(
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Chip(label: Text('${accounts.length} 个账户')),
+                  ],
                 ),
-                const SizedBox(height: 11),
-                SurfaceCard(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 4,
+                const SizedBox(height: 6),
+                Text(
+                  '同一时间使用一个活动账户；切换不会改动任何游戏文件。',
+                  style: text.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
                   ),
+                ),
+                const SizedBox(height: 10),
+                Card.outlined(
                   child: Column(
                     children: [
                       for (var index = 0; index < accounts.length; index++) ...[
@@ -185,24 +215,19 @@ class AccountsPage extends StatelessWidget {
                           onRemove: () => _remove(context, accounts[index]),
                         ),
                         if (index != accounts.length - 1)
-                          Divider(
-                            height: 1,
-                            indent: 10,
-                            endIndent: 10,
-                            color: scheme.outlineVariant.withValues(alpha: 0.7),
-                          ),
+                          const Divider(height: 1),
                       ],
                     ],
                   ),
                 ),
               ],
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
               const InfoBanner(
-                icon: DopllonIcons.lockKey,
-                title: '账户数据只在本机',
+                icon: Icons.lock_outline,
+                title: '账户数据与凭据',
                 message:
-                    '离线账户只保存玩家名和由它生成的 UUID，不会发送到 Mojang。'
-                    '未来微软与皮肤站令牌会存入系统凭据库，而不是明文状态文件。',
+                    '离线账户只保存玩家名和由它生成的 UUID。Microsoft 与皮肤站令牌保存在操作系统安全凭据库（Windows Credential Manager），'
+                    '不会写入账户 JSON、日志或提交到仓库。',
               ),
             ],
           ),
@@ -212,71 +237,57 @@ class AccountsPage extends StatelessWidget {
   }
 }
 
-class _ActiveAccountPanel extends StatelessWidget {
-  const _ActiveAccountPanel({required this.account});
+class _ActiveAccountCard extends StatelessWidget {
+  const _ActiveAccountCard({required this.account});
 
   final AccountRecord account;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return SurfaceCard(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-      child: Row(
-        children: [
-          InitialAvatar(name: account.name, size: 54),
-          const SizedBox(width: 15),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    const StatusPill(
-                      '当前账户',
-                      icon: DopllonIcons.checkCircle,
-                      dense: true,
-                    ),
-                    Text(
-                      '离线账户',
-                      style: TextStyle(
-                        color: scheme.onSurfaceVariant,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w500,
+    final text = Theme.of(context).textTheme;
+    return Card.filled(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            PlayerSkinRender(account: account, height: 96),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        account.name,
+                        style: text.headlineSmall?.copyWith(
+                          color: scheme.onSurface,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
+                      Chip(label: const Text('当前账户')),
+                      Chip(label: Text(accountKindLabel(account.kind))),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    account.uuid,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      fontFamily: 'monospace',
                     ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  account.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: scheme.onSurface,
-                    fontSize: 23,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.3,
-                    height: 1.1,
                   ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  'UUID ${account.uuid}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: scheme.onSurfaceVariant,
-                    fontSize: 12,
-                    letterSpacing: 0.15,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -284,81 +295,58 @@ class _ActiveAccountPanel extends StatelessWidget {
 
 class _ProviderCard extends StatelessWidget {
   const _ProviderCard({
-    required this.icon,
+    required this.leading,
     required this.title,
     required this.badge,
-    this.brandIcon,
-    this.available = false,
     required this.description,
     required this.button,
   });
 
-  final IconData icon;
-  final String? brandIcon;
+  final Widget leading;
   final String title;
   final String badge;
-  final bool available;
   final String description;
   final Widget button;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return SurfaceCard(
-      padding: const EdgeInsets.all(18),
+    final text = Theme.of(context).textTheme;
+    return Card.outlined(
       child: SizedBox(
-        height: 236,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: scheme.surfaceContainerHigh,
-                    borderRadius: BorderRadius.circular(10),
+        height: 266,
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  leading,
+                  const Spacer(),
+                  Chip(label: Text(badge), labelStyle: text.labelSmall),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                title,
+                style: text.titleLarge?.copyWith(
+                  color: scheme.onSurface,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Expanded(
+                child: Text(
+                  description,
+                  style: text.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
                   ),
-                  child: brandIcon != null
-                      ? BrandIcon(brandIcon!, size: 24)
-                      : Icon(icon, size: 21, color: scheme.onSurfaceVariant),
                 ),
-                const Spacer(),
-                StatusPill(
-                  badge,
-                  dense: true,
-                  background: available
-                      ? scheme.tertiaryContainer
-                      : scheme.surfaceContainerHigh,
-                  foreground: available
-                      ? scheme.onTertiaryContainer
-                      : scheme.onSurfaceVariant,
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Text(
-              title,
-              style: TextStyle(
-                color: scheme.onSurface,
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
               ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              description,
-              style: TextStyle(
-                color: scheme.onSurfaceVariant,
-                fontSize: 12.5,
-                height: 1.55,
-              ),
-            ),
-            const Spacer(),
-            button,
-          ],
+              SizedBox(width: double.infinity, child: button),
+            ],
+          ),
         ),
       ),
     );
@@ -378,66 +366,34 @@ class _AccountRow extends StatelessWidget {
   final VoidCallback onActivate;
   final VoidCallback onRemove;
 
+  IconData get _kindIcon => switch (account.kind) {
+    AccountKind.offline => Icons.person_outline,
+    AccountKind.microsoft => Icons.login,
+    AccountKind.skinSite => Icons.public,
+  };
+
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      child: Row(
+    final text = Theme.of(context).textTheme;
+    return ListTile(
+      leading: CircleAvatar(child: Icon(_kindIcon)),
+      title: Text(account.name),
+      subtitle: Text(
+        '${accountKindLabel(account.kind)} · ${account.uuid}',
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          InitialAvatar(name: account.name, size: 38),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        account.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: scheme.onSurface,
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    if (isActive) ...[
-                      const SizedBox(width: 8),
-                      const StatusPill(
-                        '当前',
-                        dense: true,
-                        icon: DopllonIcons.check,
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '离线账户 · ${account.uuid}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: scheme.onSurfaceVariant,
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (!isActive)
+          if (isActive)
+            Chip(label: Text('当前', style: text.labelSmall))
+          else
             TextButton(onPressed: onActivate, child: const Text('设为当前')),
           IconButton(
-            tooltip: '移除账户',
             onPressed: onRemove,
-            icon: Icon(
-              DopllonIcons.trash,
-              size: 20,
-              color: scheme.onSurfaceVariant,
-            ),
+            tooltip: '移除账户',
+            icon: const Icon(Icons.delete_outline),
           ),
         ],
       ),

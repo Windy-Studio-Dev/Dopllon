@@ -65,25 +65,11 @@ class AppPaths {
   Directory get runtimesDir => Directory(p.join(root.path, 'runtimes'));
   Directory get nativesDir => Directory(p.join(root.path, 'natives'));
 
-  /// Isolated Minecraft game directory. Saves/mod options created by the game
-  /// itself live here and are never edited by the launcher.
-  String get gameRoot => p.join(root.path, 'minecraft');
-  String get librariesPath => p.join(gameRoot, 'libraries');
-  String get assetsPath => p.join(gameRoot, 'assets');
-  String get versionsPath => p.join(gameRoot, 'versions');
-  String get modsPath => p.join(gameRoot, 'mods');
-  String get savesPath => p.join(gameRoot, 'saves');
+  /// v0.1's default game root. Kept as the fallback for legacy records and as
+  /// the default for `settings.gameDirectory == null`.
+  String get legacyGameRoot => p.join(root.path, 'minecraft');
 
-  String versionDir(String versionId) => p.join(versionsPath, versionId);
-  String versionJsonPath(String versionId) =>
-      p.join(versionDir(versionId), '$versionId.json');
-  String clientJarPath(String versionId) =>
-      p.join(versionDir(versionId), '$versionId.jar');
   String nativesPathFor(String versionId) => p.join(nativesDir.path, versionId);
-  String assetIndexPath(String indexId) =>
-      p.join(assetsPath, 'indexes', '$indexId.json');
-  String loggingConfigPath(String fileId) =>
-      p.join(assetsPath, 'log_configs', fileId);
 
   String gameLogPath(String versionId, DateTime startedAt) => p.join(
     logsDir.path,
@@ -112,5 +98,53 @@ class AppPaths {
     ]) {
       await directory.create(recursive: true);
     }
+  }
+}
+
+/// Layout of a chosen game base directory. One base directory can contain
+/// several versions; with version isolation enabled each version additionally
+/// gets its own game directory (`instances/<id>/`) for saves, configs, mods
+/// and resource packs. Libraries/assets remain shared because they are
+/// immutable, checksum-verified content.
+class GamePaths {
+  const GamePaths({required this.gameRoot, required this.isolated});
+
+  final String gameRoot;
+  final bool isolated;
+
+  String get librariesPath => p.join(gameRoot, 'libraries');
+  String get assetsPath => p.join(gameRoot, 'assets');
+  String get versionsPath => p.join(gameRoot, 'versions');
+  String get instancesPath => p.join(gameRoot, 'instances');
+  String get modsPath => p.join(gameRoot, 'mods');
+  String get savesPath => p.join(gameRoot, 'saves');
+
+  String versionDir(String versionId) => p.join(versionsPath, versionId);
+  String versionJsonPath(String versionId) =>
+      p.join(versionDir(versionId), '$versionId.json');
+  String clientJarPath(String versionId) =>
+      p.join(versionDir(versionId), '$versionId.jar');
+  String assetIndexPath(String indexId) =>
+      p.join(assetsPath, 'indexes', '$indexId.json');
+  String loggingConfigPath(String fileId) =>
+      p.join(assetsPath, 'log_configs', fileId);
+  String gameDirFor(String versionId) =>
+      isolated ? p.join(instancesPath, versionId) : gameRoot;
+
+  /// Resolves the stored instance paths, falling back to the legacy v0.1
+  /// layout for records created before custom roots / isolation existed.
+  static ({String gameRoot, String gameDir, bool isolated}) resolveInstance(
+    String storedGameRoot,
+    String storedGameDir,
+    bool storedIsolated,
+    String legacyGameRoot,
+  ) {
+    final gameRoot = storedGameRoot.isEmpty ? legacyGameRoot : storedGameRoot;
+    final gameDir = storedGameDir.isEmpty ? gameRoot : storedGameDir;
+    return (
+      gameRoot: p.normalize(p.absolute(gameRoot)),
+      gameDir: p.normalize(p.absolute(gameDir)),
+      isolated: storedIsolated,
+    );
   }
 }

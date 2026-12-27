@@ -115,8 +115,10 @@ void main() {
     );
     await pumpUntil(
       tester,
-      () => find.text('Java 25').evaluate().isNotEmpty,
-      description: 'Java 25 in the runtime strip',
+      () =>
+          find.text('Java 25').evaluate().isNotEmpty &&
+          find.textContaining('JAVA_HOME').evaluate().isNotEmpty,
+      description: 'Java 25 runtime detected from JAVA_HOME',
     );
     await capture(tester, 'home_installed.png');
     expect(tester.takeException(), isNull);
@@ -143,7 +145,7 @@ void main() {
     await capture(tester, 'mods.png');
     expect(tester.takeException(), isNull);
 
-    // ---- Settings: Java section, then switch to the general section.
+    // ---- Settings: Java, downloads and general sections.
     await tester.tap(key('nav-settings'));
     await tester.pump(const Duration(milliseconds: 350));
     await pumpUntil(
@@ -153,11 +155,22 @@ void main() {
     );
     await capture(tester, 'settings.png');
     expect(tester.takeException(), isNull);
+    await tester.tap(key('settings-tab-downloads'));
+    await tester.pump(const Duration(milliseconds: 350));
+    await pumpUntil(
+      tester,
+      () =>
+          find.text('下载源').evaluate().isNotEmpty &&
+          find.text('版本隔离（新安装）').evaluate().isNotEmpty,
+      description: 'download settings section',
+    );
+    await capture(tester, 'settings_downloads.png');
+    expect(tester.takeException(), isNull);
     await tester.tap(key('settings-tab-general'));
     await tester.pump(const Duration(milliseconds: 350));
     await pumpUntil(
       tester,
-      () => find.text('数据与文件保护').evaluate().isNotEmpty,
+      () => find.text('数据位置').evaluate().isNotEmpty,
       description: 'general settings section',
     );
     expect(tester.takeException(), isNull);

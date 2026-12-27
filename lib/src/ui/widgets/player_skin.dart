@@ -4,8 +4,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/models.dart';
-import 'common.dart';
-import 'dopllon_icons.dart';
 
 String accountKindLabel(AccountKind kind) {
   switch (kind) {
@@ -23,27 +21,28 @@ String accountVerificationLabel(AccountKind kind) {
     case AccountKind.offline:
       return '未验证';
     case AccountKind.microsoft:
-      return '来自 Microsoft 账户';
+      return 'Microsoft 已验证';
     case AccountKind.skinSite:
-      return '由皮肤站提供';
+      return '由皮肤站验证';
   }
 }
 
 String accountSkinLabel(AccountKind kind) {
   switch (kind) {
     case AccountKind.offline:
-      return '默认 · 经典';
+      return '默认皮肤';
     case AccountKind.microsoft:
       return 'Mojang 皮肤';
     case AccountKind.skinSite:
-      return '皮肤站皮肤';
+      return '皮肤站角色';
   }
 }
 
 /// Renders the account's Minecraft body. Offline identities legitimately have
-/// no uploaded skin, so the bundled default Steve render is shown. Online
-/// identities can resolve their real skin from the public render endpoint;
-/// any network failure falls back to the local default.
+/// no uploaded skin and show the bundled default Steve render. Microsoft
+/// accounts resolve their Mojang skin via the public render endpoint, falling
+/// back to the local default. Skin-site renders require an authlib-injector
+/// session and currently fall back to the default asset.
 class PlayerSkinRender extends StatelessWidget {
   const PlayerSkinRender({super.key, required this.account, this.height = 152});
 
@@ -62,7 +61,7 @@ class PlayerSkinRender extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (account.kind == AccountKind.offline) {
+    if (account.kind != AccountKind.microsoft) {
       return _defaultSkin();
     }
     final size = (height * 2).round();
@@ -81,146 +80,94 @@ class PlayerSkinRender extends StatelessWidget {
   }
 }
 
-class PlayerProfileCard extends StatelessWidget {
-  const PlayerProfileCard({
+/// Material 3 profile block: name, skin/verification chips and UUID.
+class PlayerProfileInfo extends StatelessWidget {
+  const PlayerProfileInfo({
     super.key,
     required this.account,
-    this.skinHeight = 152,
+    required this.onManage,
   });
 
   final AccountRecord account;
-  final double skinHeight;
+  final VoidCallback onManage;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return SurfaceCard(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      radius: 16,
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              PlayerSkinRender(account: account, height: skinHeight),
-              const SizedBox(width: 12),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      account.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: scheme.onSurface,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      accountKindLabel(account.kind),
-                      style: TextStyle(
-                        color: scheme.onSurfaceVariant,
-                        fontSize: 11.5,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    _ProfileField(
-                      label: '皮肤',
-                      value: accountSkinLabel(account.kind),
-                    ),
-                    const SizedBox(height: 7),
-                    _ProfileField(
-                      label: '验证',
-                      value: accountVerificationLabel(account.kind),
-                    ),
-                  ],
+                child: Text(
+                  account.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.headlineSmall?.copyWith(
+                    color: scheme.onSurface,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
+              ),
+              TextButton(onPressed: onManage, child: const Text('管理')),
+            ],
+          ),
+          Text(
+            accountKindLabel(account.kind),
+            style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              Chip(
+                avatar: const Icon(Icons.palette_outlined, size: 18),
+                label: Text(accountSkinLabel(account.kind)),
+                visualDensity: VisualDensity.compact,
+              ),
+              Chip(
+                avatar: const Icon(Icons.verified_user_outlined, size: 18),
+                label: Text(accountVerificationLabel(account.kind)),
+                visualDensity: VisualDensity.compact,
               ),
             ],
           ),
           const SizedBox(height: 8),
-          Divider(
-            height: 1,
-            color: scheme.outlineVariant.withValues(alpha: 0.7),
-          ),
-          const SizedBox(height: 9),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                DopllonIcons.lockKey,
-                size: 13,
-                color: scheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: 5),
-              Text(
-                'UUID',
-                style: TextStyle(
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Icon(
+                  Icons.fingerprint,
+                  size: 16,
                   color: scheme.onSurfaceVariant,
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.5,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Tooltip(
+                  message: account.uuid,
+                  child: SelectableText(
+                    account.uuid,
+                    maxLines: 2,
+                    style: text.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      fontFamily: 'monospace',
+                    ),
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 3),
-          Tooltip(
-            message: account.uuid,
-            child: SelectableText(
-              account.uuid,
-              maxLines: 1,
-              style: TextStyle(
-                color: scheme.onSurfaceVariant,
-                fontSize: 9.5,
-                height: 1.3,
-                fontFamily: 'monospace',
-              ),
-            ),
-          ),
         ],
       ),
-    );
-  }
-}
-
-class _ProfileField extends StatelessWidget {
-  const _ProfileField({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            color: scheme.onSurfaceVariant,
-            fontSize: 10,
-            height: 1.2,
-            letterSpacing: 0.3,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          value,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: scheme.onSurface,
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-            height: 1.3,
-          ),
-        ),
-      ],
     );
   }
 }

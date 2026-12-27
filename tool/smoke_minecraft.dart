@@ -22,6 +22,7 @@ import 'package:dopllon/src/core/dopllon_core.dart';
 import 'package:dopllon/src/data/app_paths.dart';
 import 'package:dopllon/src/data/launcher_store.dart';
 import 'package:dopllon/src/models/models.dart';
+import 'package:dopllon/src/services/auth/auth_models.dart';
 import 'package:dopllon/src/services/download_manager.dart';
 import 'package:dopllon/src/services/java_detector.dart';
 import 'package:dopllon/src/services/minecraft_installer.dart';
@@ -49,6 +50,9 @@ Future<void> main(List<String> args) async {
   final launchOnly = args.contains('--launch-only');
   final memoryMb = int.tryParse(_option(args, '--memory') ?? '') ?? 1536;
   final holdSeconds = int.tryParse(_option(args, '--hold-seconds') ?? '') ?? 0;
+  final sourceArg = _option(args, '--source') ?? 'official';
+  final source = DownloadSource.fromName(sourceArg);
+  final useIsolation = !args.contains('--no-isolation');
   final paths = AppPaths.resolve();
   final core = DopllonCore.open();
   final store = LauncherStore(paths);
@@ -76,7 +80,7 @@ Future<void> main(List<String> args) async {
 
     InstalledInstance? installed;
     if (!launchOnly) {
-      final manifest = await repository.fetchVersionManifest();
+      final manifest = await repository.fetchVersionManifest(source: source);
       await store.saveManifestCache(manifest.toJson());
       final wantedId = _option(args, '--version') ?? manifest.latestRelease;
       final target = manifest.findById(wantedId);
@@ -90,6 +94,9 @@ Future<void> main(List<String> args) async {
       final watch = Stopwatch()..start();
       installed = await installer.install(
         target,
+        gameRoot: paths.legacyGameRoot,
+        isolateVersions: useIsolation,
+        source: source,
         onProgress: (progress) {
           final now = DateTime.now();
           final phaseChanged = progress.label != lastLabel;
@@ -112,9 +119,13 @@ Future<void> main(List<String> args) async {
         'elapsed=${watch.elapsed.inSeconds}s',
       );
       await store.saveInstalled([installed]);
-      final settings = AppSettings(
+      final previousSettings = await store.loadSettings();
+      final settings = previousSettings.copyWith(
         memoryMb: memoryMb,
         targetVersionId: installed.versionId,
+        gameDirectory: paths.legacyGameRoot,
+        isolateVersions: useIsolation,
+        downloadSource: source,
       );
       await store.saveSettings(settings);
     }
@@ -162,6 +173,10 @@ Future<void> main(List<String> args) async {
       account: account,
       java: java,
       memoryMb: memoryMb > 0 ? memoryMb : settings.memoryMb,
+      credentials: const LaunchCredentials(
+        accessToken: '0',
+        userType: 'legacy',
+      ),
     );
     await store.saveRunning(outcome.running);
     stdout.writeln(

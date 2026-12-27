@@ -16,13 +16,11 @@ Dopllon 的**自有源码**以 LGPL-3.0-or-later 发布（见 [LICENSE](LICENSE)
 
 ## 图标库
 
-### Phosphor Icons
+### Material Icons（Flutter / Material UI）
 
-- 用途：界面通用图标（常规与填充两种字重）。
-- 文件：`assets/fonts/Phosphor.ttf`、`assets/fonts/Phosphor-Fill.ttf`；
-  `lib/src/ui/widgets/dopllon_icons.dart` 中仅收录本项目实际使用字形的 `IconData` 常量。
-- 作者：Phosphor Icons（https://phosphoricons.com）。
-- 许可：**MIT**；许可全文保存在 `assets/fonts/Phosphor-LICENSE.txt`。
+- 用途：全部通用界面图标（导航、按钮、列表、提示等）。
+- 来源：Flutter 的 `material_ui` 包内置 `Icons` 常量；应用不携带自绘图标字体。
+- 许可：Apache 2.0（Material Icons），随 Flutter / Material UI 的分发许可一并保留。
 
 ### selfh.st/icons
 
@@ -53,14 +51,17 @@ Dopllon 的**自有源码**以 LGPL-3.0-or-later 发布（见 [LICENSE](LICENSE)
   Studios / Microsoft。它们仅用于标识与展示 Minecraft: Java Edition；**不在本项目
   LGPL-3.0-or-later 的授权范围内**，再分发或修改时请自行确认适用的商标与版权要求。
 - Dopllon 与 Mojang Studios、Microsoft 没有关联，也未获得其认可。
-- 应用自身品牌徽标（海豚播放徽标及派生图标）来自项目所有者的提供文件，见
-  `assets/branding/`。
+- 应用自身品牌徽标是项目所有者设计的**蓝色几何折叠徽标**（折叠的立体方块），
+  原始文件为 `assets/branding/dopllon_icon_source.png`；`dopllon_logo.png`、
+  `dopllon_app_icon.png` 与 `windows/runner/resources/app_icon.ico` 由
+  `tool/generate_brand_assets.py` 生成。旧版海豚徽标已全部移除。
 
 ## 运行时的第三方数据服务
 
 - 离线账户的角色档案使用随应用分发的默认 Steve 渲染，**不会**因此向第三方发送数据。
-- 只有账户类型不是 `offline`（例如未来的 Microsoft / 皮肤站账户）时，`PlayerSkinRender`
-  才会向 `https://mc-heads.net/body/<UUID>/<size>` 请求公开的皮肤渲染图。该请求只发送
+- 目前只有 `microsoft` 类型的账户会让 `PlayerSkinRender` 向
+  `https://mc-heads.net/body/<UUID>/<size>` 请求公开的皮肤渲染图。该请求只发送
   Minecraft UUID，不发送令牌、密码或登录状态；网络失败时回退到本地默认皮肤。
+  离线账户和皮肤站账户当前使用随应用分发的默认 Steve 渲染，不请求第三方渲染服务。
 - 版本清单与游戏文件下载直接访问 Mojang 的公开元数据/资源服务（见架构文档）；下载缓存
   只保存在启动器自己的数据目录中。

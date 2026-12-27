@@ -3,30 +3,24 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import 'widgets/dopllon_icons.dart';
-
-enum SettingsSection { java, game, general, appearance, about }
+enum SettingsSection { java, game, downloads, general, appearance, about }
 
 extension SettingsSectionInfo on SettingsSection {
   String get label => switch (this) {
-    SettingsSection.java => 'Java 管理',
-    SettingsSection.game => '游戏设置',
+    SettingsSection.java => 'Java',
+    SettingsSection.game => '游戏',
+    SettingsSection.downloads => '下载',
     SettingsSection.general => '通用',
     SettingsSection.appearance => '外观',
-    SettingsSection.about => '关于 Dopllon',
+    SettingsSection.about => '关于',
   };
 
   IconData get icon => switch (this) {
-    SettingsSection.java => DopllonIcons.coffee,
-    SettingsSection.game => DopllonIcons.cpu,
-    SettingsSection.general => DopllonIcons.shieldCheck,
-    SettingsSection.appearance => DopllonIcons.palette,
-    SettingsSection.about => DopllonIcons.info,
-  };
-
-  String get group => switch (this) {
-    SettingsSection.java || SettingsSection.game => '游戏',
-    SettingsSection.general || SettingsSection.appearance => '启动器',
-    SettingsSection.about => '帮助',
+    SettingsSection.java => Icons.local_cafe_outlined,
+    SettingsSection.game => Icons.tune,
+    SettingsSection.downloads => Icons.download_outlined,
+    SettingsSection.general => Icons.shield_outlined,
+    SettingsSection.appearance => Icons.palette_outlined,
+    SettingsSection.about => Icons.info_outline,
   };
 }

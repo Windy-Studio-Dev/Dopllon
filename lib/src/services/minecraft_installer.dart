@@ -15,6 +15,7 @@ import '../core/dopllon_core.dart';
 import '../data/app_paths.dart';
 import '../data/launcher_store.dart';
 import '../models/models.dart';
+import 'download_source.dart';
 import 'download_manager.dart';
 import 'mojang_repository.dart';
 
@@ -66,6 +67,9 @@ class MinecraftInstaller {
   Future<InstalledInstance> install(
     VersionSummary version, {
     required void Function(InstallProgress) onProgress,
+    required String gameRoot,
+    required bool isolateVersions,
+    DownloadSource source = DownloadSource.official,
   }) async {
     onProgress(
       InstallProgress(
@@ -77,7 +81,10 @@ class MinecraftInstaller {
       ),
     );
 
-    final versionJson = await repository.fetchVersionJson(version);
+    final versionJson = await repository.fetchVersionJson(
+      version,
+      source: source,
+    );
     final plainId = versionJson['id'];
     if (plainId is! String || plainId != version.id) {
       throw LauncherException('版本元数据与请求的版本不一致，已停止安装', code: 'version_mismatch');
@@ -95,7 +102,20 @@ class MinecraftInstaller {
     }
 
     final id = plan.id;
-    final gameRoot = paths.gameRoot;
+    final normalizedGameRoot = p.normalize(p.absolute(gameRoot));
+    final layout = GamePaths(
+      gameRoot: normalizedGameRoot,
+      isolated: isolateVersions,
+    );
+    final gameDirectory = layout.gameDirFor(id);
+    try {
+      await Directory(gameDirectory).create(recursive: true);
+    } on FileSystemException catch (error) {
+      throw LauncherException(
+        '无法创建游戏目录 $gameDirectory：${error.message}',
+        code: 'game_directory_unavailable',
+      );
+    }
     final gameFiles = <Map<String, dynamic>>[];
     final launcherFiles = <Map<String, dynamic>>[];
 
@@ -111,7 +131,7 @@ class MinecraftInstaller {
 
     // The version document is the one artifact fetched by the Flutter layer
     // itself. It is still written through the same no-replace path.
-    final versionFile = File(paths.versionJsonPath(id));
+    final versionFile = File(layout.versionJsonPath(id));
     final versionRecord = await _ensureVersionJson(versionFile, versionJson);
     gameFiles.add(versionRecord);
 
@@ -120,7 +140,7 @@ class MinecraftInstaller {
         .map(
           (artifact) => DownloadTask(
             relativePath: artifact.path,
-            url: artifact.url,
+            url: source.rewrite(artifact.url),
             sha1: artifact.sha1,
             size: artifact.size,
             kind: artifact.kind,
@@ -143,7 +163,7 @@ class MinecraftInstaller {
     }
 
     final artifactSummary = await downloads.installFiles(
-      destinationRoot: gameRoot,
+      destinationRoot: normalizedGameRoot,
       tasks: artifactTasks,
       onProgress: (progress) {
         onProgress(
@@ -164,9 +184,11 @@ class MinecraftInstaller {
 
     // Read the downloaded asset index, then expand its objects into verified
     // asset downloads.
-    final assetIndexFile = File(p.join(gameRoot, plan.assetIndexPath));
+    final assetIndexFile = File(
+      p.join(normalizedGameRoot, plan.assetIndexPath),
+    );
     final assetIndex = await _readAssetIndex(assetIndexFile);
-    final assetTasks = _assetTasksFromIndex(assetIndex, plan);
+    final assetTasks = _assetTasksFromIndex(assetIndex, plan, source);
     for (final task in assetTasks) {
       gameFiles.add(<String, dynamic>{
         'path': task.relativePath,
@@ -188,7 +210,7 @@ class MinecraftInstaller {
       ),
     );
     final assetSummary = await downloads.installFiles(
-      destinationRoot: gameRoot,
+      destinationRoot: normalizedGameRoot,
       tasks: assetTasks,
       onProgress: (progress) {
         onProgress(
@@ -224,6 +246,7 @@ class MinecraftInstaller {
     final extracted = await _extractNatives(
       id,
       plan,
+      gameRoot: normalizedGameRoot,
       onProgress: (detail, fraction) {
         onProgress(
           InstallProgress(
@@ -256,6 +279,9 @@ class MinecraftInstaller {
       installedAt: now,
       fileCount: allGameFiles.length + launcherFiles.length,
       totalBytes: totalBytes,
+      gameRoot: normalizedGameRoot,
+      gameDir: gameDirectory,
+      isolated: isolateVersions,
     );
 
     await store.saveInstallManifest(id, {
@@ -263,7 +289,10 @@ class MinecraftInstaller {
       'versionId': id,
       'versionType': plan.type,
       'installedAt': now.toUtc().toIso8601String(),
-      'gameRoot': 'minecraft',
+      'gameRoot': normalizedGameRoot,
+      'gameDir': gameDirectory,
+      'isolated': isolateVersions,
+      'downloadSource': source.name,
       'mainClass': plan.mainClass,
       'javaMajor': plan.javaMajor,
       'assetIndexId': plan.assetIndexId,
@@ -405,12 +434,13 @@ class MinecraftInstaller {
   List<DownloadTask> _assetTasksFromIndex(
     Map<String, dynamic> assetIndex,
     MinecraftInstallPlan plan,
+    DownloadSource source,
   ) {
     final objects = assetIndex['objects'];
     if (objects is! Map) {
       throw LauncherException('资源索引缺少 objects 映射', code: 'invalid_asset_index');
     }
-    var base = plan.resourcesBaseUrl;
+    var base = source.rewrite(plan.resourcesBaseUrl);
     while (base.endsWith('/')) {
       base = base.substring(0, base.length - 1);
     }
@@ -460,6 +490,7 @@ class MinecraftInstaller {
   Future<List<Map<String, dynamic>>> _extractNatives(
     String versionId,
     MinecraftInstallPlan plan, {
+    required String gameRoot,
     required void Function(String detail, double fraction) onProgress,
   }) async {
     if (plan.natives.isEmpty) {
@@ -473,7 +504,7 @@ class MinecraftInstaller {
         '正在解压本地库 ${p.basename(extraction.jarPath)}…',
         0.92 + 0.04 * (jarIndex / plan.natives.length),
       );
-      final jar = File(p.join(paths.gameRoot, extraction.jarPath));
+      final jar = File(p.join(gameRoot, extraction.jarPath));
       if (!await jar.exists()) {
         throw LauncherException(
           '缺少本地库文件：${extraction.jarPath}',
