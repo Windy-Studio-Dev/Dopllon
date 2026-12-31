@@ -478,11 +478,11 @@ class AppStrings {
       _pick('Microsoft OAuth client', 'Microsoft OAuth 客户端');
   String get microsoftClientSettingsBody => _pick(
     'Microsoft shows the registered app name on its sign-in page. The built-in public client belongs to Prism Launcher, so that name appears during sign-in. '
-        'To show your own app name (for example Dopllon), register a free Azure app with "Allow public client flows" enabled, then paste its Application (client) ID here. '
-        'The redirect URI does not need to be registered for loopback sign-in.',
+        'To show your own app name (for example Dopllon): in Azure Portal → App registrations → New registration choose personal Microsoft accounts; under Authentication add the "Mobile and desktop applications" platform with redirect URI http://localhost, enable "Allow public client flows", then paste the Application (client) ID here.',
     'Microsoft 会在登录页显示 OAuth 应用的注册名称。内置公开客户端属于 Prism Launcher，因此登录页会显示这个名称。'
-        '如果想显示自己的应用名（例如 Dopllon），请在 Azure 免费注册一个启用“允许公共客户端流”的应用，'
-        '再把它的“应用程序(客户端) ID”填到这里。回环登录不需要额外注册重定向 URI。',
+        '如果想显示自己的应用名（例如 Dopllon）：在 Azure 门户 → 应用注册 → 新注册中选择个人 Microsoft 帐户；'
+        '在“身份验证”中添加“移动和桌面应用程序”平台，重定向 URI 填 http://localhost，开启“允许公共客户端流”，'
+        '再把“应用程序(客户端) ID”填到这里。',
   );
   String get microsoftClientSettingsSaved =>
       _pick('Microsoft OAuth client updated.', 'Microsoft OAuth 客户端已更新。');
