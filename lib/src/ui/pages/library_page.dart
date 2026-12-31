@@ -3,8 +3,10 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/app_strings.dart';
 import '../../state/launcher_controller.dart';
 import '../dialogs.dart';
+import '../instance_dialog.dart';
 import '../widgets/common.dart';
 import '../widgets/m3_cards.dart';
 import '../widgets/minecraft_visuals.dart';
@@ -24,9 +26,7 @@ class LibraryPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final instances = controller.installed;
-    final subtitle = instances.isEmpty
-        ? '还没有已安装的版本。选择一个版本开始安装。'
-        : '已安装 ${instances.length} 个版本 · 每个版本使用独立或共享的游戏目录';
+    final strings = AppStrings.resolve(controller.settings.language);
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(32, 24, 32, 48),
       child: Align(
@@ -37,20 +37,25 @@ class LibraryPage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               PageHeader(
-                title: '游戏库',
-                subtitle: subtitle,
+                title: strings.library,
+                subtitle: instances.isEmpty
+                    ? strings.librarySubtitle
+                    : strings.libraryInstalledCount(instances.length),
                 trailing: onInstallNew == null
                     ? null
                     : FilledButton.icon(
                         onPressed: controller.busy ? null : onInstallNew,
                         icon: const Icon(Icons.add, size: 20),
-                        label: const Text('安装新版本'),
+                        label: Text(strings.installNewVersion),
                       ),
               ),
               const SizedBox(height: 16),
               if (controller.busy) _InstallingNotice(controller: controller),
               if (instances.isEmpty)
-                _EmptyLibrary(onInstall: onInstallNew ?? () => onNavigate(0))
+                _EmptyLibrary(
+                  strings: strings,
+                  onInstall: onInstallNew ?? () => onNavigate(1),
+                )
               else
                 Column(
                   children: [
@@ -70,6 +75,11 @@ class LibraryPage extends StatelessWidget {
                             controller,
                             versionId: instance.versionId,
                           ),
+                          onManage: () => showInstanceSettingsDialog(
+                            context,
+                            controller,
+                            instance.versionId,
+                          ),
                         ),
                       ),
                   ],
@@ -77,10 +87,8 @@ class LibraryPage extends StatelessWidget {
               const SizedBox(height: 16),
               InfoBanner(
                 icon: Icons.shield_outlined,
-                title: '文件保护与版本隔离',
-                message:
-                    '安装只新增文件，遇到内容不同的已有文件会停止报告，绝不覆盖；已有存档、模组与核心 jar 都不会被启动器修改。'
-                    '版本隔离为新安装版本创建独立目录，不会迁移已安装实例的存档。',
+                title: strings.libraryIsolationTitle,
+                message: strings.libraryIsolationInfo,
               ),
             ],
           ),
@@ -111,7 +119,8 @@ class _InstallingNotice extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              '正在安装 Minecraft ${controller.targetVersion?.id ?? ''}…',
+              AppStrings.resolve(controller.settings.language)
+                  .installingMinecraft(controller.targetVersion?.id ?? ''),
               style: Theme.of(context).textTheme.bodyMedium
                   ?.copyWith(color: scheme.onSurfaceVariant),
             ),
@@ -123,8 +132,9 @@ class _InstallingNotice extends StatelessWidget {
 }
 
 class _EmptyLibrary extends StatelessWidget {
-  const _EmptyLibrary({required this.onInstall});
+  const _EmptyLibrary({required this.strings, required this.onInstall});
 
+  final AppStrings strings;
   final VoidCallback onInstall;
 
   @override
@@ -140,7 +150,7 @@ class _EmptyLibrary extends StatelessWidget {
           const MinecraftWordmark(height: 44),
           const SizedBox(height: 18),
           Text(
-            '还没有安装游戏',
+            strings.libraryEmpty,
             style: text.headlineSmall?.copyWith(
               color: scheme.onSurface,
               fontWeight: FontWeight.w600,
@@ -148,14 +158,14 @@ class _EmptyLibrary extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            '选择一个 Minecraft Java 版版本开始安装。Dopllon 会写入自己的隔离目录，不会触碰你已有的存档或模组。',
+            strings.noInstalledSubtitle,
             style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: 18),
           FilledButton.icon(
             onPressed: onInstall,
             icon: const Icon(Icons.download_rounded, size: 20),
-            label: const Text('安装 Minecraft'),
+            label: Text(strings.installMinecraft),
           ),
         ],
       ),

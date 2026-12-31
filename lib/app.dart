@@ -4,6 +4,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'src/app_version.dart';
+import 'src/l10n/app_strings.dart';
 import 'src/models/models.dart';
 import 'src/state/launcher_controller.dart';
 import 'src/ui/shell.dart';
@@ -19,6 +20,13 @@ class DopllonApp extends StatelessWidget {
   /// of the real desktop UI (without taking over the user's mouse/keyboard).
   static const Key rootBoundaryKey = ValueKey('dopllon-root-boundary');
 
+  /// Maps the app's language preference onto a concrete locale so that widget
+  /// tests can read `Localizations.localeOf(context)` consistently.
+  static Locale effectiveLocale(AppLanguage language) {
+    final resolved = AppStrings.resolve(language);
+    return Locale(resolved.isZh ? 'zh' : 'en');
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -30,11 +38,15 @@ class DopllonApp extends StatelessWidget {
           AppThemePreference.light => ThemeMode.light,
           AppThemePreference.dark => ThemeMode.dark,
         };
+        final locale = effectiveLocale(controller.settings.language);
         return RepaintBoundary(
           key: rootBoundaryKey,
           child: MaterialApp(
             title: 'Dopllon',
             debugShowCheckedModeBanner: false,
+            locale: locale,
+            supportedLocales: const [Locale('en'), Locale('zh')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
             theme: buildDopllonTheme(Brightness.light),
             darkTheme: buildDopllonTheme(Brightness.dark),
             themeMode: themeMode,
@@ -63,7 +75,7 @@ class _BootSplash extends StatelessWidget {
             const Spinner(size: 22),
             const SizedBox(height: 14),
             Text(
-              '正在准备启动器…',
+              'Preparing launcher…',
               style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12.5),
             ),
           ],
@@ -96,7 +108,7 @@ class DopllonStartupErrorApp extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const Text(
-                    'Dopllon 无法启动',
+                    'Dopllon could not start',
                     style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900),
                   ),
                   const SizedBox(height: 12),
@@ -111,7 +123,7 @@ class DopllonStartupErrorApp extends StatelessWidget {
                   ),
                   const SizedBox(height: 22),
                   Text(
-                    '请重新构建应用，并确认 dopllon_core 原生库与可执行文件位于同一目录。\n'
+                    'Rebuild the app and make sure the dopllon_core native library sits next to the executable.\n'
                     '版本 v$kDopllonVersion',
                     textAlign: TextAlign.center,
                     style: const TextStyle(

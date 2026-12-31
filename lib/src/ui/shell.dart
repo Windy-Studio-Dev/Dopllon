@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../error_text.dart';
+import '../l10n/app_strings.dart';
 import '../models/models.dart';
 import '../state/launcher_controller.dart';
 import 'dialogs.dart';
@@ -14,6 +15,7 @@ import 'pages/accounts_page.dart';
 import 'pages/home_page.dart';
 import 'pages/library_page.dart';
 import 'pages/mods_page.dart';
+import 'pages/overview_page.dart';
 import 'pages/settings_page.dart';
 import 'settings_sections.dart';
 import 'widgets/common.dart';
@@ -28,11 +30,12 @@ class DopllonShell extends StatefulWidget {
 }
 
 class _DopllonShellState extends State<DopllonShell> {
-  int _index = 0;
+  // 0 overview, 1 home/play, 2 library, 3 mods, 4 accounts, 5 settings.
+  int _index = 1;
   SettingsSection _settingsSection = SettingsSection.java;
 
   void _selectIndex(int index) {
-    if (index == _index || index < 0 || index > 4) {
+    if (index == _index || index < 0 || index > 5) {
       return;
     }
     setState(() => _index = index);
@@ -40,7 +43,7 @@ class _DopllonShellState extends State<DopllonShell> {
 
   void _openSettings([SettingsSection? section]) {
     setState(() {
-      _index = 4;
+      _index = 5;
       if (section != null) {
         _settingsSection = section;
       }
@@ -50,7 +53,7 @@ class _DopllonShellState extends State<DopllonShell> {
   Future<void> _openInstallPicker() async {
     final selected = await chooseTargetVersion(context, widget.controller);
     if (selected && mounted) {
-      setState(() => _index = 0);
+      setState(() => _index = 1);
     }
   }
 
@@ -71,6 +74,7 @@ class _DopllonShellState extends State<DopllonShell> {
   Widget build(BuildContext context) {
     final controller = widget.controller;
     final scheme = Theme.of(context).colorScheme;
+    final strings = AppStrings.resolve(controller.settings.language);
     return LayoutBuilder(
       builder: (context, constraints) {
         final extended = constraints.maxWidth >= 1240;
@@ -89,48 +93,59 @@ class _DopllonShellState extends State<DopllonShell> {
                   padding: const EdgeInsets.only(top: 12, bottom: 16),
                   child: FloatingActionButton.small(
                     heroTag: 'rail-add-version',
-                    tooltip: '安装新版本',
+                    tooltip: strings.installNewVersion,
                     onPressed: controller.busy ? null : _openInstallPicker,
                     child: const Icon(Icons.add),
                   ),
                 ),
-                destinations: const [
-                  NavigationRailDestination(
-                    icon: Icon(Icons.home_outlined, key: ValueKey('nav-home')),
-                    selectedIcon: Icon(Icons.home_rounded),
-                    label: Text('开始游戏'),
-                  ),
+                destinations: [
                   NavigationRailDestination(
                     icon: Icon(
+                      Icons.dashboard_outlined,
+                      key: const ValueKey('nav-overview'),
+                    ),
+                    selectedIcon: const Icon(Icons.dashboard_rounded),
+                    label: Text(strings.overview),
+                  ),
+                  NavigationRailDestination(
+                    icon: const Icon(
+                      Icons.home_outlined,
+                      key: ValueKey('nav-home'),
+                    ),
+                    selectedIcon: const Icon(Icons.home_rounded),
+                    label: Text(strings.home),
+                  ),
+                  NavigationRailDestination(
+                    icon: const Icon(
                       Icons.videogame_asset_outlined,
                       key: ValueKey('nav-library'),
                     ),
-                    selectedIcon: Icon(Icons.videogame_asset_rounded),
-                    label: Text('游戏库'),
+                    selectedIcon: const Icon(Icons.videogame_asset_rounded),
+                    label: Text(strings.library),
                   ),
                   NavigationRailDestination(
-                    icon: Icon(
+                    icon: const Icon(
                       Icons.extension_outlined,
                       key: ValueKey('nav-mods'),
                     ),
-                    selectedIcon: Icon(Icons.extension_rounded),
-                    label: Text('模组'),
+                    selectedIcon: const Icon(Icons.extension_rounded),
+                    label: Text(strings.mods),
                   ),
                   NavigationRailDestination(
-                    icon: Icon(
+                    icon: const Icon(
                       Icons.person_outline,
                       key: ValueKey('nav-accounts'),
                     ),
-                    selectedIcon: Icon(Icons.person_rounded),
-                    label: Text('账户'),
+                    selectedIcon: const Icon(Icons.person_rounded),
+                    label: Text(strings.accounts),
                   ),
                   NavigationRailDestination(
-                    icon: Icon(
+                    icon: const Icon(
                       Icons.settings_outlined,
                       key: ValueKey('nav-settings'),
                     ),
-                    selectedIcon: Icon(Icons.settings_rounded),
-                    label: Text('设置'),
+                    selectedIcon: const Icon(Icons.settings_rounded),
+                    label: Text(strings.settings),
                   ),
                 ],
               ),
@@ -146,16 +161,22 @@ class _DopllonShellState extends State<DopllonShell> {
                   body: IndexedStack(
                     index: _index,
                     children: [
+                      OverviewPage(
+                        controller: controller,
+                        onNavigate: _selectIndex,
+                        onOpenSettings: _openSettings,
+                      ),
                       HomePage(
                         controller: controller,
                         onNavigate: _selectIndex,
+                        onOpenSettings: _openSettings,
                       ),
                       LibraryPage(
                         controller: controller,
                         onNavigate: _selectIndex,
                         onInstallNew: _openInstallPicker,
                       ),
-                      const ModsPage(),
+                      ModsPage(controller: controller),
                       AccountsPage(controller: controller),
                       SettingsPage(
                         controller: controller,
@@ -177,6 +198,7 @@ class _DopllonShellState extends State<DopllonShell> {
 
   PreferredSizeWidget _buildAppBar(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final strings = AppStrings.resolve(widget.controller.settings.language);
     return AppBar(
       automaticallyImplyLeading: false,
       titleSpacing: 24,
@@ -189,7 +211,7 @@ class _DopllonShellState extends State<DopllonShell> {
       actions: [
         IconButton(
           key: const ValueKey('shell-theme-toggle'),
-          tooltip: isDark ? '切换到浅色主题' : '切换到深色主题',
+          tooltip: strings.themeToggleTip,
           onPressed: _cycleTheme,
           icon: Icon(
             isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
@@ -197,23 +219,23 @@ class _DopllonShellState extends State<DopllonShell> {
         ),
         IconButton(
           key: const ValueKey('shell-about'),
-          tooltip: '关于与帮助',
+          tooltip: strings.aboutTip,
           onPressed: () => _openSettings(SettingsSection.about),
           icon: const Icon(Icons.help_outline),
         ),
         const VerticalDivider(width: 1, indent: 18, endIndent: 18),
         IconButton(
-          tooltip: '最小化',
+          tooltip: strings.minimizeTip,
           onPressed: () => unawaited(_windowCall(windowManager.minimize)),
           icon: const Icon(Icons.minimize),
         ),
         IconButton(
-          tooltip: '最大化 / 还原',
+          tooltip: strings.maximizeTip,
           onPressed: () => unawaited(_windowCall(_toggleMaximize)),
           icon: const Icon(Icons.crop_square, size: 19),
         ),
         IconButton(
-          tooltip: '关闭',
+          tooltip: strings.closeTip,
           onPressed: () => unawaited(_windowCall(windowManager.close)),
           icon: const Icon(Icons.close),
         ),

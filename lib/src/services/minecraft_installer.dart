@@ -70,6 +70,9 @@ class MinecraftInstaller {
     required String gameRoot,
     required bool isolateVersions,
     DownloadSource source = DownloadSource.official,
+    int? concurrency,
+    int? maxConcurrency,
+    String? customGameDirectory,
   }) async {
     onProgress(
       InstallProgress(
@@ -107,7 +110,10 @@ class MinecraftInstaller {
       gameRoot: normalizedGameRoot,
       isolated: isolateVersions,
     );
-    final gameDirectory = layout.gameDirFor(id);
+    final customDirectory = customGameDirectory?.trim() ?? '';
+    final gameDirectory = customDirectory.isNotEmpty
+        ? p.normalize(p.absolute(customDirectory))
+        : layout.gameDirFor(id);
     try {
       await Directory(gameDirectory).create(recursive: true);
     } on FileSystemException catch (error) {
@@ -165,6 +171,7 @@ class MinecraftInstaller {
     final artifactSummary = await downloads.installFiles(
       destinationRoot: normalizedGameRoot,
       tasks: artifactTasks,
+      concurrency: concurrency ?? maxConcurrency,
       onProgress: (progress) {
         onProgress(
           InstallProgress(
@@ -212,6 +219,7 @@ class MinecraftInstaller {
     final assetSummary = await downloads.installFiles(
       destinationRoot: normalizedGameRoot,
       tasks: assetTasks,
+      concurrency: concurrency ?? maxConcurrency,
       onProgress: (progress) {
         onProgress(
           InstallProgress(
@@ -373,10 +381,13 @@ class MinecraftInstaller {
       );
     }
 
+    // Stage next to the destination so the native rename stays on one volume.
+    final stageDirectory = versionFile.parent;
+    await stageDirectory.create(recursive: true);
     final stage = File(
       p.join(
-        paths.tmpDir.path,
-        'version-${versionJson['id']}-${DateTime.now().microsecondsSinceEpoch}.json',
+        stageDirectory.path,
+        '.dopllon-version-${versionJson['id']}-${DateTime.now().microsecondsSinceEpoch}.json.part',
       ),
     );
     try {
@@ -559,10 +570,12 @@ class MinecraftInstaller {
             );
           }
         } else {
+          final stageDirectory = File(target.path).parent;
+          await stageDirectory.create(recursive: true);
           final stage = File(
             p.join(
-              paths.tmpDir.path,
-              'native-${sha1.convert(utf8.encode('$versionId/$name/$digest')).toString().substring(0, 12)}.part',
+              stageDirectory.path,
+              '.dopllon-native-${sha1.convert(utf8.encode('$versionId/$name/$digest')).toString().substring(0, 12)}.part',
             ),
           );
           try {

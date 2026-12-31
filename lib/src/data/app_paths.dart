@@ -65,9 +65,48 @@ class AppPaths {
   Directory get runtimesDir => Directory(p.join(root.path, 'runtimes'));
   Directory get nativesDir => Directory(p.join(root.path, 'natives'));
 
-  /// v0.1's default game root. Kept as the fallback for legacy records and as
-  /// the default for `settings.gameDirectory == null`.
+  /// v0.1's default game root. Kept as the fallback for legacy records.
   String get legacyGameRoot => p.join(root.path, 'minecraft');
+
+  /// Default game root used for new installs when the user has not chosen a
+  /// custom directory. Like HMCL/PCL, a transparent `minecraft` folder beside
+  /// the application (portable layout) is preferred when writable; otherwise
+  /// the launcher-owned `<data root>/minecraft` remains the default.
+  String get defaultGameRoot {
+    if (Platform.isWindows) {
+      final exeDir = File(Platform.resolvedExecutable).parent.path;
+      final portable = p.join(exeDir, 'minecraft');
+      if (_isPortableWritable(portable)) {
+        return p.normalize(p.absolute(portable));
+      }
+    }
+    return p.join(root.path, 'minecraft');
+  }
+
+  bool _isPortableWritable(String candidate) {
+    try {
+      final directory = Directory(candidate);
+      if (directory.existsSync()) {
+        // An existing portable folder must actually be writable for the
+        // launcher to publish new files into it.
+        final probe = File(p.join(candidate, '.dopllon-write-probe'));
+        probe.writeAsStringSync('', flush: true);
+        probe.deleteSync();
+        return true;
+      }
+      // Only create the portable folder next to an executable that is not
+      // running from a read-only location (e.g. Program Files).
+      final exeDir = File(Platform.resolvedExecutable).parent;
+      if (!exeDir.path.toLowerCase().contains('program files') &&
+          exeDir.existsSync()) {
+        directory.createSync(recursive: true);
+        return directory.existsSync();
+      }
+    } on FileSystemException {
+      return false;
+    }
+    return false;
+  }
 
   String nativesPathFor(String versionId) => p.join(nativesDir.path, versionId);
 
@@ -107,10 +146,15 @@ class AppPaths {
 /// and resource packs. Libraries/assets remain shared because they are
 /// immutable, checksum-verified content.
 class GamePaths {
-  const GamePaths({required this.gameRoot, required this.isolated});
+  const GamePaths({
+    required this.gameRoot,
+    required this.isolated,
+    String? isolatedBase,
+  }) : _isolatedBase = isolatedBase; // ignore: prefer_initializing_formals
 
   final String gameRoot;
   final bool isolated;
+  final String? _isolatedBase;
 
   String get librariesPath => p.join(gameRoot, 'libraries');
   String get assetsPath => p.join(gameRoot, 'assets');
@@ -128,8 +172,21 @@ class GamePaths {
       p.join(assetsPath, 'indexes', '$indexId.json');
   String loggingConfigPath(String fileId) =>
       p.join(assetsPath, 'log_configs', fileId);
+
+  /// Folder name used for legacy Dopllon instances (`instances/<id>`), while
+  /// new isolated installs follow the HMCL/PCL convention
+  /// `versions/<id>/.minecraft` so the instance lives next to its version
+  /// JSON/jar and is easy to inspect or move as one folder.
+  String isolatedGameDirFor(String id) {
+    final base = _isolatedBase;
+    if (base != null && base.isNotEmpty) {
+      return p.join(base, id);
+    }
+    return p.join(versionsPath, id, '.minecraft');
+  }
+
   String gameDirFor(String versionId) =>
-      isolated ? p.join(instancesPath, versionId) : gameRoot;
+      isolated ? isolatedGameDirFor(versionId) : gameRoot;
 
   /// Resolves the stored instance paths, falling back to the legacy v0.1
   /// layout for records created before custom roots / isolation existed.

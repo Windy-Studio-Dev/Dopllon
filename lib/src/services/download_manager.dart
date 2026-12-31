@@ -95,32 +95,40 @@ class DownloadManager {
     required this.paths,
     required this.core,
     required this.client,
-    this.concurrency = 12,
+    this.maxConcurrency = 16,
   });
 
   final AppPaths paths;
   final DopllonCore core;
   final http.Client client;
-  final int concurrency;
+
+  /// Upper bound for parallel file transfers. [installFiles] accepts a
+  /// per-call override so the user's performance setting applies immediately.
+  int maxConcurrency;
+
+  /// Per-file retry configuration for transient network failures.
+  int retryAttempts = 4;
+  Duration retryDelay = const Duration(milliseconds: 500);
 
   final Map<String, Future<void>> _contentLocks = <String, Future<void>>{};
   int _stageCounter = 0;
 
   String get _cacheDirectory => p.join(paths.cacheDir.path, 'downloads');
-  String get _stageDirectory => p.join(paths.tmpDir.path, 'downloads');
 
   Future<DownloadSummary> installFiles({
     required String destinationRoot,
     required List<DownloadTask> tasks,
     required void Function(DownloadProgress) onProgress,
+    int? concurrency,
   }) async {
     final ordered = _deduplicateAndValidate(tasks);
     await Directory(destinationRoot).create(recursive: true);
     await Directory(_cacheDirectory).create(recursive: true);
-    await Directory(_stageDirectory).create(recursive: true);
 
     final pending = <DownloadTask>[];
     var skippedFiles = 0;
+    var bytesDone = 0;
+    var existingBytes = 0;
 
     // Read-only preflight: verify every existing destination. Never overwrite.
     for (final task in ordered) {
@@ -135,12 +143,16 @@ class DownloadManager {
           '${task.relativePath}。请先检查该文件（可能是你自己的游戏文件），再重试。',
         );
       }
+      // `skipped` is positional (section, asset): the `os` task carries the
+      // relative `index.path` and is published at that path too.
+      final actualSize = task.size > 0 ? task.size : await destination.length();
+      existingBytes += actualSize;
       skippedFiles++;
     }
 
     if (pending.isEmpty) {
       onProgress(
-        const DownloadProgress(
+        DownloadProgress(
           completedFiles: 0,
           totalFiles: 0,
           bytesDone: 0,
@@ -158,7 +170,9 @@ class DownloadManager {
     final totalFiles = pending.length;
     final bytesTotal = pending.fold<int>(0, (sum, task) => sum + task.size);
     var completedFiles = 0;
-    var bytesDone = 0;
+    // Existing verified files already count toward progress so a resumed
+    // install shows meaningful overall progress.
+    bytesDone = existingBytes;
     var nextIndex = 0;
     var currentPath = pending.first.relativePath;
     Object? firstError;
@@ -207,7 +221,8 @@ class DownloadManager {
       }
     }
 
-    final workers = concurrency.clamp(1, 32);
+    final requested = (concurrency ?? maxConcurrency).clamp(1, 32);
+    final workers = requested;
     await Future.wait(List<Future<void>>.generate(workers, (_) => worker()));
     if (firstError != null) {
       Error.throwWithStackTrace(firstError!, firstStackTrace!);
@@ -308,25 +323,43 @@ class DownloadManager {
       }
     });
 
+    final destinationPath = p.join(destinationRoot, task.relativePath);
+    final destination = File(destinationPath);
+    final stageDirectory = destination.parent;
+    await stageDirectory.create(recursive: true);
     final stage = File(
       p.join(
-        _stageDirectory,
-        '${task.sha1}-${DateTime.now().microsecondsSinceEpoch}-${_stageCounter++}.part',
+        stageDirectory.path,
+        '.dopllon-stage-${task.sha1}-${DateTime.now().microsecondsSinceEpoch}-${_stageCounter++}.part',
       ),
     );
     try {
+      // Stage on the destination volume. A rename can never cross filesystems
+      // (Windows ERROR_NOT_SAME_DEVICE / POSIX EXDEV), and keeping the staging
+      // file beside its destination makes the C++ publish a same-volume atomic
+      // rename with create-if-absent semantics. The stage is launcher-owned
+      // and gets cleaned up in `finally`, even after a failed publish.
       await cacheFile.copy(stage.path);
-      core.publishNewFile(
-        source: stage.path,
-        destination: p.join(destinationRoot, task.relativePath),
-      );
+      core.publishNewFile(source: stage.path, destination: destinationPath);
     } on CoreCallException catch (error) {
       if (error.code == 'destination_exists') {
         throw DownloadConflictException(
           '目标位置在安装过程中出现了文件，已停止且没有覆盖它：${task.relativePath}',
         );
       }
+      if (error.code == 'publish_failed' || error.code == 'cross_device') {
+        throw LauncherException(
+          '无法将文件发布到游戏目录（${error.message}）。'
+          '请检查目标磁盘空间与权限后重试：${task.relativePath}',
+          code: 'publish_failed',
+        );
+      }
       rethrow;
+    } on FileSystemException catch (error) {
+      throw LauncherException(
+        '无法在目标目录准备临时文件：${error.message}（${error.path ?? ''}）',
+        code: 'staging_failed',
+      );
     } finally {
       await _deleteQuietly(stage);
     }
@@ -354,7 +387,7 @@ class DownloadManager {
     File cacheFile,
     void Function(int delta) onBytes,
   ) async {
-    const attempts = 4;
+    final attempts = retryAttempts.clamp(1, 12);
     _TransientDownloadFailure? lastFailure;
     for (var attempt = 1; attempt <= attempts; attempt++) {
       try {
@@ -363,8 +396,9 @@ class DownloadManager {
       } on _TransientDownloadFailure catch (error) {
         lastFailure = error;
         if (attempt < attempts) {
+          final delay = retryDelay.inMilliseconds;
           await Future<void>.delayed(
-            Duration(milliseconds: 500 * (1 << (attempt - 1))),
+            Duration(milliseconds: delay * (1 << (attempt - 1).clamp(0, 2))),
           );
         }
       }

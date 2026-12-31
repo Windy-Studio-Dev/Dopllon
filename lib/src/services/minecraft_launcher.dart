@@ -34,6 +34,8 @@ class MinecraftLauncherService {
     required JavaRuntime java,
     required int memoryMb,
     required LaunchCredentials credentials,
+    String? gameDirectoryOverride,
+    List<String> extraGameArguments = const [],
   }) async {
     final id = instance.versionId;
     final resolved = GamePaths.resolveInstance(
@@ -47,7 +49,11 @@ class MinecraftLauncherService {
       isolated: resolved.isolated,
     );
     final gameRoot = resolved.gameRoot;
-    final gameDirectory = resolved.gameDir;
+    String gameDirectory = resolved.gameDir;
+    final override = gameDirectoryOverride?.trim() ?? '';
+    if (override.isNotEmpty) {
+      gameDirectory = p.normalize(p.absolute(override));
+    }
     final versionFile = File(layout.versionJsonPath(id));
     if (!await versionFile.exists()) {
       throw LauncherException(
@@ -139,7 +145,11 @@ class MinecraftLauncherService {
     final startedAt = DateTime.now();
     final logPath = paths.gameLogPath(id, startedAt);
     await paths.logsDir.create(recursive: true);
-    final arguments = <String>[...credentials.jvmArgs, ...launch.arguments];
+    final arguments = <String>[
+      ...credentials.jvmArgs,
+      ...launch.arguments,
+      ...extraGameArguments,
+    ];
     final pid = core.startProcess(
       executable: java.executablePath,
       arguments: arguments,

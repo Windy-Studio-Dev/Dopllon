@@ -149,7 +149,8 @@ Minecraft。当前里程碑只交付 Minecraft Java 原版的安装与启动。
    `versionJson`、`version`、`assetIndex`、`library` / `libraryNative`、`loggingConfig`，
    以及 assetIndex 路径、resourcesBaseUrl、javaMajor 与旧式 natives 提取规则。
 3. **版本 JSON 落盘。** 如果 `versions/<id>/<id>.json` 已存在，只做语义比较；不同就抛
-   `DownloadConflictException`，不写。缺失则写临时文件再调用 `publishNewFile`。
+   `DownloadConflictException`，不写。缺失则在目标文件所在目录写 `.dopllon-version-*`
+   临时文件，再调用 `publishNewFile`（发布后 finally 清理临时文件）。
 4. **核心文件。** 下载 78 个左右的文件（客户端、库、资源索引、日志配置），经缓存 →
    暂存 → 发布。已存在且校验通过的文件被跳过，并计入 skipped。
 5. **资源索引展开。** 读取已下载的 `assets/indexes/<id>.json`，校验每个对象 hash 为
@@ -172,18 +173,27 @@ Minecraft。当前里程碑只交付 Minecraft Java 原版的安装与启动。
    `DownloadConflictException`，不碰文件。
 3. 下载到 `<root>/cache/downloads/<sha1>.bin`：先写 `.part.<nonce>`，流式算 SHA-1，
    大小与摘要都正确后才改名为正式缓存条目。缓存文件本身也位于启动器数据目录。
-4. 从缓存复制到 `<root>/tmp/downloads/<...>.part`，再调用 C ABI
-   `dopllon_publish_new_file`。Windows 用 `MoveFileExW` 且不带 REPLACE_EXISTING 标志；
-   POSIX 用 `link` + `unlink`（无硬链接的文件系统退回 `O_CREAT|O_EXCL`）。
-   任何情况下已存在的目标都不会被替换；并发出现的文件会使发布失败并转成冲突提示。
-5. 默认并发 12 个 worker。网络超时、连接中断、TLS 握手失败、408/429/5xx 与摘要/大小
-   不符会重试，最多 4 次，退避 0.5 / 1 / 2 秒。非重试错误（如 404）立刻失败；
-   worker 遇到错误后不再领取新任务，等在途任务结束再抛出首个错误。
+4. 从缓存复制到**目标文件同级的** `.dopllon-stage-<sha>-<ts>-<n>.part`（不再落在数据
+   目录），校验通过后调用 C ABI `dopllon_publish_new_file`；`finally` 删除暂存。Windows
+   先用 `MoveFileExW` 且不带 REPLACE_EXISTING / MOVEFILE_REPLACE_EXISTING 标志；若返回
+   `ERROR_NOT_SAME_DEVICE`（跨卷，错误 17 — 旧实现把暂存放在 C: 盘而目标可能在 E: 盘
+   时就会失败），回退为 `CopyFileW(src, dst, TRUE)`（`bFailIfExists=TRUE`，绝不覆盖）
+   成功后 `DeleteFileW(src)`。POSIX 用 `link` + `unlink`（无硬链接/`EXDEV` 的文件系统
+   退回 `O_CREAT|O_EXCL` 复制）。任何情况下已存在的目标都不会被替换；并发出现的文件会
+   使发布失败并转成冲突提示。旧式 natives 解压也改在目标目录内的 `.dopllon-native-*`
+   临时目录，完成后清理。
+5. 默认并发 12 个 worker（`maxConcurrency` 可变，设置范围 1–32）；最大重试次数取自
+   `AppSettings.downloadRetries`（默认 3，+1 次尝试；0–8 可调）。网络超时、连接中断、
+   TLS 握手失败、408/429/5xx 与摘要/大小不符会重试，退避 0.5 / 1 / 2 秒；非重试错误
+   （如 404）立刻失败；worker 遇到错误后不再领取新任务，等在途任务结束再抛出首个错误。
+   `LauncherController` 在设置更新后把 `retryAttempts` / `maxConcurrency` 写入共享的
+   `DownloadManager`，下一批文件生效。
 6. `onProgress` 是同步回调；控制器把高频进度合并为约 100ms 一次 UI 通知。
 
 ### 5.2 崩溃语义
 
-- 下载过程中崩溃：最坏留下启动器数据目录里的 `.part` 文件；目标游戏目录没有半成品。
+- 下载过程中崩溃：最坏留下目标目录同级的 `.dopllon-*` 暂存或缓存 `.part` 文件；目标
+  游戏目录不会出现“已发布但不完整”的正式文件。
 - 发布前崩溃：目标文件要么不存在，要么之前就存在；不会出现“截断的新文件”。
 - 核心文件完成、资源未完成时崩溃：没有 `installed.json` 记录；再次点击安装会预检并
   跳过已校验文件，继续补齐。C++ 测试与下载测试覆盖了“已有文件不覆盖”。
@@ -195,10 +205,13 @@ Minecraft。当前里程碑只交付 Minecraft Java 原版的安装与启动。
 `LauncherController.launchInstance` 的顺序：
 
 1. 拒绝正在安装或已有运行中实例的情况；启动前只读探活一次，清掉已退出的陈旧 PID。
-2. 读取实例与活动账户、按 `instance.javaMajor` 选 Java（见 §7）。
+2. 读取实例与活动账户；按每实例覆盖的 `javaPath`（若与已检测运行时匹配）→ 全局指定
+   → 按 `instance.javaMajor` 匹配的顺序选 Java（见 §7）。内存取
+   `instance.launchOptions.memoryMb ?? settings.memoryMb`；工作目录取每实例自定义目录，
+   没有则用记录/计算的 `gameDir`。
 3. `MinecraftLauncherService` 读取 `versions/<id>/<id>.json`；不存在、损坏、缺客户端
    jar/game 目录时明确失败。**此路径不回退去改任何游戏文件。**
-4. 调用 C++ `dopllon_build_minecraft_launch`：传入 gameDir、assetsDir、librariesDir、
+4. 调用 C++ `dopllon_build_minecraft_launch`：传入工作目录、assetsDir、librariesDir、
    nativesDir、clientJar、可选 loggingConfigPath、离线账户（name/uuid/accessToken `0`/
    userType `legacy`）、memoryMb、launcherName/version、os。核心返回 `javaMajor`、
    `classpath`、`arguments`；Java 主版本不足则停止。
@@ -314,23 +327,28 @@ POSIX 分支为 `pipe` + 两次 `fork` + `setsid`，孙进程重定向 stdin/std
 
 ## 11. 测试与验证
 
-- **C++**：`native/tests/core_tests.cpp`，457 项断言；fixture 为当前 Mojang 正式版
+- **C++**：`native/tests/core_tests.cpp`，**462 项断言**；fixture 为当前 Mojang 正式版
   JSON。覆盖离线 UUID 参考向量、真实清单安装计划、合成规则/库/特性/窗口、启动参数、
-  继承版本与路径穿越拒绝、不覆盖发布、真正启动一个独立子进程并等待它自行退出。
+  继承版本与路径穿越拒绝、不覆盖发布（含 Windows 跨卷回退，自动选不同卷序列号的卷）、
+  真正启动一个独立子进程并等待它自行退出。
 - **Dart/Flutter 单元与集成测试**：`test/models_test.dart`（模型、设置、清单缓存、
   Java 版本解析）；`test/settings_source_test.dart`（下载源、路径与隔离布局、旧记录
-  兼容）；`test/auth_test.dart`（Microsoft 设备代码、Xbox / XSTS / Minecraft 交换、
-  刷新、过期与错误、Yggdrasil 登录与 authlib-injector 校验，共 25 项）；
-  `test/windows_vault_test.dart`（真实 Windows Credential Manager 读写、覆盖与删除）；
-  `test/download_manager_test.dart` 使用本地 HTTP 服务与真实 `dopllon_core.dll`，覆盖
-  下载→校验→发布、重复跳过、已有文件冲突、坏摘要不落目标、路径穿越；
-  `integration_test/app_smoke_test.dart` 驱动真实桌面应用走账户→首页→游戏库→模组→
-  设置（含下载设置）→启动的流程并导出 7 张 UI 截图（需预置冒烟实例与 Java）。
+  兼容）；`test/l10n_settings_test.dart`（语言解析、性能字段、每实例选项、新隔离布局）；
+  `test/loopback_auth_test.dart`（回环 OAuth+PKCE、授权码交换，6 项）；`test/auth_test.dart`
+  （Microsoft 设备代码、Xbox / XSTS / Minecraft 交换、刷新、过期与错误、Yggdrasil 登录
+  与 authlib-injector 校验，共 25 项）；`test/windows_vault_test.dart`（真实 Windows
+  Credential Manager 读写、覆盖与删除）；`test/download_manager_test.dart` 使用本地 HTTP
+  服务与真实 `dopllon_core.dll`，覆盖下载→校验→发布、重复跳过、已有文件冲突、坏摘要
+  不落目标、路径穿越、不同卷的目标（共 5 项）。本轮 Dart/Flutter 测试合计 **61 项**。
+  `integration_test/app_smoke_test.dart` 驱动真实桌面应用走概览→账户→首页→游戏库→
+  模组→设置（含下载、性能）→切换中文→启动的流程并导出 11 张 UI 截图（含每实例设置对话框，需预置冒烟实例与
+  Java）。
 - **真实冒烟**：`tool/smoke_minecraft.dart --install-only` 在独立数据目录完整下载当前
   正式版 26.4.1（5483 个受管文件、约 618 MB），`--launch-only` 以离线账户启动独立
   Java 进程。具体结果与限制见 `docs/verification.md`。
-- **界面**：当前集成流程从真实 Windows 应用走账户→首页（含玩家皮肤档案）→游戏库→
-  模组→设置→下载设置→启动，并导出七张截图。界面与图标规则见 `docs/design.md`。
+- **界面**：本轮集成流程从真实 Windows 应用走概览→账户→首页（含玩家皮肤档案）→
+  游戏库→模组→设置（Java / 下载 / 性能 / 通用 / 外观）→切中文→启动，并导出十一张截图。
+  界面与图标规则见 `docs/design.md`。
 
 ## 12. 当前已知缺口
 
@@ -338,12 +356,15 @@ POSIX 分支为 `pipe` + 两次 `fork` + `setsid`，孙进程重定向 stdin/std
 - 没有卸载/修复：清单已写，但清理逻辑需要额外的“仅删除清单且内容一致的文件”设计与测试。
 - Java 不自动下载；仅检测与手动指定。
 - Linux/macOS 只有 POSIX 核心代码和 Flutter 脚手架，未构建/实机验证；移动端未开始。
-- UI 仅中文；无代理图形设置、无多语言、无自动更新/代码签名。
-- 版本隔离按版本 ID 创建 `<游戏根目录>/instances/<versionId>/`，尚无多实例重命名、
-  “创建实例/复制实例”或迁移已有实例的界面。新隔离实例的完整下载/启动尚未做真实
-  端到端验证；关闭隔离时仍使用共享游戏根目录。
-- Microsoft 与皮肤站/Yggdrasil 登录服务、UI 与 Windows 凭据库已实现并通过 Mock /
-  单元测试，真实账号登录进入服务器仍待发布前验证。Mod 网络与安装代码尚未实现。
+- UI 已支持 English / 简体中文并可在设置中切换（`AppStrings`；`system` 跟随平台，
+  非中文平台默认英文）；其它语种未接入。无代理图形设置、无自动更新/代码签名。
+- 版本隔离按版本 ID 使用 `<游戏根目录>/versions/<versionId>/.minecraft/`；支持每实例
+  覆盖内存、Java、工作目录与隔离方式、打开游戏文件夹；尚无多实例重命名、“创建实例/
+  复制实例”或迁移已有实例的界面。新隔离实例的完整下载/启动尚未做真实端到端验证；
+  关闭隔离时仍使用共享游戏根目录。
+- Microsoft（回环浏览器一键登录 + 设备代码回退；内置公开客户端 ID）与皮肤站/Yggdrasil
+  登录服务、UI 与 Windows 凭据库已实现并通过 Mock / 回环单元测试，真实账号登录进入
+  服务器仍待发布前验证。Mod 网络与安装代码尚未实现。
 
 ## 13. 许可证与第三方
 
@@ -368,12 +389,18 @@ Minecraft 文字标志、默认 Steve 皮肤与游戏品牌属于 Mojang Studios
 - `lib/src/ui/pages/home_page.dart`：单列可滚动 M3 首页——启动卡片（Minecraft 文字
   标志、实例信息、主按钮和版本下拉）、玩家档案卡、运行环境卡（Java、内存、游戏目录）
   与已安装版本列表；启动结果由控制器管理，UI 不持有 Java 进程对象。
-- `lib/src/ui/pages/settings_page.dart`：M3 分区设置页（Java、游戏、下载、通用、外观、
-  关于）；“下载”分区提供官方源 / BMCLAPI 分段切换、系统目录选择、恢复默认与版本隔离
-  开关，并标明作用范围。
+- `lib/src/ui/pages/overview_page.dart`：概览仪表盘（统计卡、快捷操作、安全提示）。
+- `lib/src/ui/pages/settings_page.dart`：M3 分区设置页（Java、游戏、下载、性能、通用、
+  外观、关于）；“下载”分区提供官方源 / BMCLAPI 分段切换、系统目录选择、恢复默认与
+  版本隔离开关；“性能”分区提供 GC、大页、窗口大小、全屏、启动确认、退出提醒、下载
+  并发/重试、Microsoft 登录方式与语言入口，并标明作用范围。
+- `lib/src/ui/instance_dialog.dart`：每实例设置对话框（内存、Java、工作目录、隔离方式、
+  打开游戏文件夹），通过 `LauncherController.updateInstanceOptions` 原子保存。
 - `lib/src/ui/pages/accounts_page.dart`、`lib/src/ui/dialogs.dart`：账户页与各登录 /
-  离线账户 / 版本选择 / Java 路径对话框，包含 Microsoft 设备代码（打开浏览器、复制
-  代码、取消/超时/错误）与皮肤站 Yggdrasil 表单。
+  离线账户 / 版本选择 / Java 路径对话框，包含 Microsoft 回环浏览器一键登录（默认）、
+  设备代码回退（打开浏览器、复制代码、取消/超时/错误）与皮肤站 Yggdrasil 表单。
+- `lib/src/l10n/app_strings.dart`：English / 简体中文字符串表与语言解析；
+  `lib/src/services/auth/microsoft_loopback_auth.dart`：本机回环 OAuth + PKCE。
 - `lib/src/ui/widgets/minecraft_visuals.dart`、`player_skin.dart`：官方 Minecraft
   标志、真实图标、实例列表行与角色皮肤卡；UI 只读取账户与实例模型。
 - `lib/src/ui/widgets/material_icons.dart`、`dopllon_icons.dart`：Material Icons

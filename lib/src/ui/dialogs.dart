@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../error_text.dart';
+import '../l10n/app_strings.dart';
+import '../services/auth/microsoft_loopback_auth.dart';
 import '../models/models.dart';
 import '../services/auth/auth_models.dart';
 import '../state/launcher_controller.dart';
@@ -71,22 +73,24 @@ class _OfflineAccountDialogState extends State<_OfflineAccountDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       icon: const Icon(Icons.person_add_outlined),
-      title: const Text('添加离线账户'),
+      title: const Text('Add offline account'),
       content: SizedBox(
         width: 420,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('只在本机生成离线 UUID，不连接 Mojang 验证服务器，适合单人游戏和离线测试。'),
+            const Text(
+              'Generates an offline UUID locally without contacting Mojang. Great for singleplayer and offline testing.',
+            ),
             const SizedBox(height: 16),
             TextField(
               controller: _name,
               autofocus: true,
               onSubmitted: (_) => _submit(),
               decoration: InputDecoration(
-                labelText: '玩家名',
-                helperText: '3–16 位字母、数字或下划线',
+                labelText: 'Player name',
+                helperText: '3–16 letters, digits or underscores',
                 errorText: _error,
               ),
             ),
@@ -96,7 +100,7 @@ class _OfflineAccountDialogState extends State<_OfflineAccountDialog> {
       actions: [
         TextButton(
           onPressed: _saving ? null : () => Navigator.of(context).pop(false),
-          child: const Text('取消'),
+          child: const Text('Cancel'),
         ),
         FilledButton(
           onPressed: _saving ? null : _submit,
@@ -106,7 +110,7 @@ class _OfflineAccountDialogState extends State<_OfflineAccountDialog> {
                   height: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Text('添加并设为当前'),
+              : const Text('Add and set active'),
         ),
       ],
     );
@@ -174,7 +178,7 @@ class _ManualJavaDialogState extends State<_ManualJavaDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       icon: const BrandIconTile(brand: 'java', size: 48, iconSize: 28),
-      title: const Text('手动指定 Java 路径'),
+      title: const Text('Specify Java path manually'),
       content: SizedBox(
         width: 500,
         child: Column(
@@ -182,7 +186,7 @@ class _ManualJavaDialogState extends State<_ManualJavaDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              '可以填写 java 可执行文件、bin 目录或 Java 主目录。启动器只读取和运行检测，不会修改 Java。',
+              'Enter java.exe, a bin folder, or a Java home folder. The launcher only inspects and tests it; Java is never modified.',
             ),
             const SizedBox(height: 16),
             TextField(
@@ -190,7 +194,7 @@ class _ManualJavaDialogState extends State<_ManualJavaDialog> {
               autofocus: true,
               onSubmitted: (_) => _submit(),
               decoration: InputDecoration(
-                labelText: 'Java 路径',
+                labelText: 'Java path',
                 hintText:
                     r'C:\Program Files\Eclipse Adoptium\jre-25\bin\java.exe',
                 errorText: _error,
@@ -203,7 +207,9 @@ class _ManualJavaDialogState extends State<_ManualJavaDialog> {
       actions: [
         TextButton(
           onPressed: _saving ? null : () => Navigator.of(context).pop(false),
-          child: const Text('取消'),
+          child: Text(
+            AppStrings.resolve(widget.controller.settings.language).cancel,
+          ),
         ),
         FilledButton(
           onPressed: _saving ? null : _submit,
@@ -213,7 +219,7 @@ class _ManualJavaDialogState extends State<_ManualJavaDialog> {
                   height: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Text('应用'),
+              : const Text('Apply'),
         ),
       ],
     );
@@ -288,7 +294,7 @@ class _VersionPickerDialogState extends State<_VersionPickerDialog> {
     final targetId = widget.controller.targetVersion?.id;
     return AlertDialog(
       icon: const Icon(Icons.layers_outlined),
-      title: const Text('选择 Minecraft 版本'),
+      title: const Text('Choose Minecraft version'),
       content: SizedBox(
         width: 620,
         height: 560,
@@ -298,7 +304,7 @@ class _VersionPickerDialogState extends State<_VersionPickerDialog> {
               controller: _search,
               onChanged: (_) => setState(() {}),
               decoration: const InputDecoration(
-                hintText: '搜索版本号',
+                hintText: 'Search versions',
                 prefixIcon: Icon(Icons.search),
               ),
             ),
@@ -307,17 +313,17 @@ class _VersionPickerDialogState extends State<_VersionPickerDialog> {
               spacing: 8,
               children: [
                 ChoiceChip(
-                  label: const Text('全部'),
+                  label: const Text('All'),
                   selected: _filter == 'all',
                   onSelected: (_) => setState(() => _filter = 'all'),
                 ),
                 ChoiceChip(
-                  label: const Text('正式版'),
+                  label: const Text('Releases'),
                   selected: _filter == 'release',
                   onSelected: (_) => setState(() => _filter = 'release'),
                 ),
                 ChoiceChip(
-                  label: const Text('快照'),
+                  label: const Text('Snapshots'),
                   selected: _filter == 'snapshot',
                   onSelected: (_) => setState(() => _filter = 'snapshot'),
                 ),
@@ -328,7 +334,9 @@ class _VersionPickerDialogState extends State<_VersionPickerDialog> {
               child: versions.isEmpty
                   ? Center(
                       child: Text(
-                        all.isEmpty ? '版本列表还没有加载完成，请稍后再试。' : '没有匹配的版本',
+                        all.isEmpty
+                            ? 'The version list is still loading. Please try again shortly.'
+                            : 'No matching versions',
                         style: text.bodyMedium?.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),
@@ -349,9 +357,9 @@ class _VersionPickerDialogState extends State<_VersionPickerDialog> {
                           title: Text(version.id),
                           subtitle: Text(
                             '${version.isRelease
-                                ? '正式版'
+                                ? 'Release'
                                 : version.type == 'snapshot'
-                                ? '快照'
+                                ? 'Snapshot'
                                 : version.type} · ${formatDate(version.releaseTime)}',
                           ),
                           onTap: () => Navigator.of(context).pop(version),
@@ -365,7 +373,9 @@ class _VersionPickerDialogState extends State<_VersionPickerDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
+          child: Text(
+            AppStrings.resolve(widget.controller.settings.language).cancel,
+          ),
         ),
       ],
     );
@@ -376,13 +386,18 @@ Future<bool> showConfirmDialog(
   BuildContext context, {
   required String title,
   required String message,
-  String confirmLabel = '确认',
+  String confirmLabel = 'Confirm',
   bool destructive = false,
 }) async {
   final result = await showDialog<bool>(
     context: context,
     builder: (context) {
       final scheme = Theme.of(context).colorScheme;
+      final cancelText = AppStrings.resolve(
+        Localizations.maybeLocaleOf(context)?.languageCode == 'zh'
+            ? AppLanguage.zh
+            : AppLanguage.en,
+      ).cancel;
       return AlertDialog(
         icon: Icon(
           destructive ? Icons.warning_amber_outlined : Icons.help_outline,
@@ -395,7 +410,7 @@ Future<bool> showConfirmDialog(
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('取消'),
+            child: Text(cancelText),
           ),
           FilledButton(
             style: destructive
@@ -421,7 +436,10 @@ Future<void> installTargetWithFeedback(
   try {
     await controller.installTarget();
     if (context.mounted) {
-      showAppSnackBar(context, 'Minecraft 安装完成，可以启动游戏。');
+      showAppSnackBar(
+        context,
+        'Minecraft installed. You can start playing now.',
+      );
     }
   } catch (error) {
     if (context.mounted) {
@@ -444,7 +462,7 @@ Future<void> launchWithFeedback(
   try {
     await launch();
     if (context.mounted) {
-      showAppSnackBar(context, '游戏已启动。');
+      showAppSnackBar(context, 'Game started.');
     }
   } on LauncherException catch (error) {
     if (error.code == 'no_account' && context.mounted) {
@@ -453,7 +471,7 @@ Future<void> launchWithFeedback(
         try {
           await launch();
           if (context.mounted) {
-            showAppSnackBar(context, '游戏已启动。');
+            showAppSnackBar(context, 'Game started.');
           }
         } catch (retryError) {
           if (context.mounted) {
@@ -474,6 +492,45 @@ Future<void> launchWithFeedback(
 }
 
 Future<bool> showMicrosoftLoginDialog(
+  BuildContext context,
+  LauncherController controller,
+) async {
+  final strings = AppStrings.resolve(controller.settings.language);
+  // One-click browser flow is the default (HMCL / PCL2 style). Device code is
+  // kept as an explicit fallback in Settings or when loopback cannot finish.
+  if (controller.settings.loginMode == LoginMode.deviceCode) {
+    return _showMicrosoftDeviceCode(context, controller);
+  }
+  try {
+    await controller.signInMicrosoftWithBrowser(
+      isCancelled: () => !context.mounted,
+      onStatus: (_) {},
+    );
+    if (context.mounted) {
+      showAppSnackBar(context, strings.microsoftSignedIn);
+    }
+    return true;
+  } catch (error) {
+    if (!context.mounted) {
+      return false;
+    }
+    final message = describeError(error);
+    // A missing or unreachable loopback endpoint usually means the browser
+    // could not start; offer the device-code fallback the user can copy.
+    final canFallback =
+        error is LoopbackAuthTimeout ||
+        error is LoopbackAuthRejected ||
+        error is ArgumentError;
+    if (!canFallback) {
+      showAppSnackBar(context, message, error: true);
+      return false;
+    }
+    showAppSnackBar(context, message, error: true);
+    return _showMicrosoftDeviceCode(context, controller);
+  }
+}
+
+Future<bool> _showMicrosoftDeviceCode(
   BuildContext context,
   LauncherController controller,
 ) async {
@@ -509,9 +566,6 @@ class _MicrosoftLoginDialogState extends State<_MicrosoftLoginDialog> {
     _clientId = TextEditingController(
       text: widget.controller.microsoftClientId,
     );
-    if (_clientId.text.trim().isNotEmpty) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _begin());
-    }
   }
 
   @override
@@ -533,7 +587,7 @@ class _MicrosoftLoginDialogState extends State<_MicrosoftLoginDialog> {
     try {
       final id = _clientId.text.trim();
       if (id.isEmpty) {
-        throw LauncherException('请输入 Microsoft 应用（公共客户端）ID。');
+        throw LauncherException('Microsoft client ID is required.');
       }
       if (id != widget.controller.microsoftClientId) {
         await widget.controller.setMicrosoftClientId(id);
@@ -546,9 +600,7 @@ class _MicrosoftLoginDialogState extends State<_MicrosoftLoginDialog> {
         _starting = false;
         _code = code;
         _waiting = true;
-        _status = code.message.isNotEmpty
-            ? code.message
-            : '请在浏览器中打开验证地址，并输入下面的一次性代码。';
+        _status = code.message.isNotEmpty ? code.message : 'Open the page in your browser and enter the one-time code below.';
       });
       _poll(code);
     } catch (error) {
@@ -597,7 +649,7 @@ class _MicrosoftLoginDialogState extends State<_MicrosoftLoginDialog> {
     }
     await Clipboard.setData(ClipboardData(text: code));
     if (mounted) {
-      showAppSnackBar(context, '登录代码已复制。');
+      showAppSnackBar(context, 'Code copied.');
     }
   }
 
@@ -612,7 +664,11 @@ class _MicrosoftLoginDialogState extends State<_MicrosoftLoginDialog> {
     }
     final opened = await openExternalUrl(parsed.toString());
     if (!opened && mounted) {
-      showAppSnackBar(context, '无法自动打开浏览器，请手动打开上方地址。');
+      showAppSnackBar(
+        context,
+        'Could not open the browser automatically. Open the address above manually.',
+        error: true,
+      );
     }
   }
 
@@ -623,7 +679,7 @@ class _MicrosoftLoginDialogState extends State<_MicrosoftLoginDialog> {
     final code = _code;
     return AlertDialog(
       icon: const BrandIconTile(brand: 'microsoft', size: 48, iconSize: 26),
-      title: const Text('登录 Microsoft 账户'),
+      title: const Text('Sign in with Microsoft'),
       content: SizedBox(
         width: 500,
         child: SingleChildScrollView(
@@ -633,8 +689,8 @@ class _MicrosoftLoginDialogState extends State<_MicrosoftLoginDialog> {
             children: [
               if (code == null) ...[
                 const Text(
-                  '使用 Microsoft OAuth 设备代码登录。需要先在 Azure 应用注册中创建应用（公共客户端），'
-                  '开启“允许公共客户端流”，并把客户端 ID 填到下方。',
+                  'Device code flow: open the page below in any browser and enter the one-time code. '
+                  'The built-in public client works by default; you only need your own Azure client ID if you want to override it.',
                 ),
                 const SizedBox(height: 16),
                 TextField(
@@ -642,7 +698,7 @@ class _MicrosoftLoginDialogState extends State<_MicrosoftLoginDialog> {
                   key: const ValueKey('microsoft-client-id-field'),
                   onSubmitted: (_) => _begin(),
                   decoration: const InputDecoration(
-                    labelText: 'Azure 公共客户端 ID',
+                    labelText: 'Microsoft client ID (optional)',
                     hintText: 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
                   ),
                 ),
@@ -655,7 +711,7 @@ class _MicrosoftLoginDialogState extends State<_MicrosoftLoginDialog> {
                 ],
               ] else ...[
                 Text(
-                  '在浏览器中打开以下页面，并输入一次性代码：',
+                  'Open the page below and enter this one-time code:',
                   style: text.bodyMedium?.copyWith(color: scheme.onSurface),
                 ),
                 const SizedBox(height: 8),
@@ -679,12 +735,12 @@ class _MicrosoftLoginDialogState extends State<_MicrosoftLoginDialog> {
                     FilledButton.tonalIcon(
                       onPressed: _openBrowser,
                       icon: const Icon(Icons.open_in_browser, size: 18),
-                      label: const Text('打开浏览器'),
+                      label: const Text('Open browser'),
                     ),
                     OutlinedButton.icon(
                       onPressed: _copyCode,
                       icon: const Icon(Icons.copy, size: 18),
-                      label: const Text('复制代码'),
+                      label: const Text('Copy code'),
                     ),
                   ],
                 ),
@@ -721,7 +777,9 @@ class _MicrosoftLoginDialogState extends State<_MicrosoftLoginDialog> {
             _cancelled = true;
             Navigator.of(context).pop(false);
           },
-          child: const Text('取消'),
+          child: Text(
+            AppStrings.resolve(widget.controller.settings.language).cancel,
+          ),
         ),
         if (code == null)
           FilledButton(
@@ -732,10 +790,10 @@ class _MicrosoftLoginDialogState extends State<_MicrosoftLoginDialog> {
                     height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Text('继续并获取代码'),
+                : const Text('Get code'),
           )
         else if (!_waiting && _error != null)
-          FilledButton(onPressed: _begin, child: const Text('重试')),
+          FilledButton(onPressed: _begin, child: const Text('Retry')),
       ],
     );
   }
@@ -812,7 +870,7 @@ class _SkinSiteLoginDialogState extends State<_SkinSiteLoginDialog> {
     final text = Theme.of(context).textTheme;
     return AlertDialog(
       icon: const Icon(Icons.public),
-      title: const Text('登录皮肤站账户'),
+      title: const Text('Sign in to a skin site'),
       content: SizedBox(
         width: 500,
         child: SingleChildScrollView(
@@ -821,14 +879,14 @@ class _SkinSiteLoginDialogState extends State<_SkinSiteLoginDialog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                '使用支持 Yggdrasil 协议的皮肤站账号。密码只用于本次登录请求，不会保存；'
-                '令牌保存在系统安全凭据库中。启动时会按账户保存的 API 地址注入 authlib-injector。',
+                'Use a Yggdrasil-compatible skin site account. Your password is used only for this sign-in request and is never saved. '
+                'Tokens are kept in the Windows Credential Manager and authlib-injector is applied at launch.',
               ),
               const SizedBox(height: 16),
               TextField(
                 controller: _apiRoot,
                 decoration: const InputDecoration(
-                  labelText: '皮肤站 API 根地址',
+                  labelText: 'Skin site API root (HTTPS)',
                   hintText: 'https://littleskin.cn/api/yggdrasil',
                   prefixIcon: Icon(Icons.link),
                 ),
@@ -837,7 +895,7 @@ class _SkinSiteLoginDialogState extends State<_SkinSiteLoginDialog> {
               TextField(
                 controller: _username,
                 decoration: const InputDecoration(
-                  labelText: '用户名或邮箱',
+                  labelText: 'Username or email',
                   prefixIcon: Icon(Icons.person_outline),
                 ),
               ),
@@ -847,7 +905,7 @@ class _SkinSiteLoginDialogState extends State<_SkinSiteLoginDialog> {
                 obscureText: true,
                 onSubmitted: (_) => _submit(),
                 decoration: const InputDecoration(
-                  labelText: '密码',
+                  labelText: 'Password',
                   prefixIcon: Icon(Icons.lock_outline),
                 ),
               ),
@@ -865,7 +923,9 @@ class _SkinSiteLoginDialogState extends State<_SkinSiteLoginDialog> {
       actions: [
         TextButton(
           onPressed: _loading ? null : () => Navigator.of(context).pop(false),
-          child: const Text('取消'),
+          child: Text(
+            AppStrings.resolve(widget.controller.settings.language).cancel,
+          ),
         ),
         FilledButton(
           key: const ValueKey('skin-site-submit'),
@@ -876,7 +936,7 @@ class _SkinSiteLoginDialogState extends State<_SkinSiteLoginDialog> {
                   height: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Text('登录皮肤站'),
+              : const Text('Sign in'),
         ),
       ],
     );

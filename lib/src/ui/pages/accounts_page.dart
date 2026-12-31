@@ -4,6 +4,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../error_text.dart';
+import '../../l10n/app_strings.dart';
 import '../../models/models.dart';
 import '../../state/launcher_controller.dart';
 import '../dialogs.dart';
@@ -16,24 +17,28 @@ class AccountsPage extends StatelessWidget {
 
   final LauncherController controller;
 
+  AppStrings get _s => AppStrings.resolve(controller.settings.language);
+
   Future<void> _addOffline(BuildContext context) async {
     final added = await showOfflineAccountDialog(context, controller);
     if (added && context.mounted) {
-      showAppSnackBar(context, '离线账户已添加并设为当前账户。');
+      showAppSnackBar(context, _s.offlineAdded);
     }
   }
 
   Future<void> _loginMicrosoft(BuildContext context) async {
+    // One click opens the browser and completes on the loopback callback. The
+    // dialog still handles device-code fallback configured in Settings.
     final added = await showMicrosoftLoginDialog(context, controller);
     if (added && context.mounted) {
-      showAppSnackBar(context, 'Microsoft 账户已登录并设为当前账户。');
+      showAppSnackBar(context, _s.microsoftSignedIn);
     }
   }
 
   Future<void> _loginSkinSite(BuildContext context) async {
     final added = await showSkinSiteLoginDialog(context, controller);
     if (added && context.mounted) {
-      showAppSnackBar(context, '皮肤站账户已登录并设为当前账户。');
+      showAppSnackBar(context, _s.skinSiteSignedIn);
     }
   }
 
@@ -41,7 +46,7 @@ class AccountsPage extends StatelessWidget {
     try {
       await controller.setActiveAccount(account.id);
       if (context.mounted) {
-        showAppSnackBar(context, '已切换到 ${account.name}。');
+        showAppSnackBar(context, _s.switchedAccount(account.name));
       }
     } catch (error) {
       if (context.mounted) {
@@ -51,13 +56,12 @@ class AccountsPage extends StatelessWidget {
   }
 
   Future<void> _remove(BuildContext context, AccountRecord account) async {
+    final strings = _s;
     final confirmed = await showConfirmDialog(
       context,
-      title: '移除账户？',
-      message:
-          '只会移除 Dopllon 保存的「${account.name}」账户记录和系统凭据库中的令牌；'
-          '不会修改任何游戏存档、设置或模组。',
-      confirmLabel: '移除账户',
+      title: strings.removeAccountTitle,
+      message: strings.removeAccountBody(account.name),
+      confirmLabel: strings.removeAccountAction,
       destructive: true,
     );
     if (!confirmed || !context.mounted) {
@@ -66,7 +70,7 @@ class AccountsPage extends StatelessWidget {
     try {
       await controller.removeAccount(account.id);
       if (context.mounted) {
-        showAppSnackBar(context, '已移除 ${account.name}。');
+        showAppSnackBar(context, strings.removedAccount(account.name));
       }
     } catch (error) {
       if (context.mounted) {
@@ -79,8 +83,10 @@ class AccountsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
+    final strings = _s;
     final active = controller.activeAccount;
     final accounts = controller.accounts.accounts;
+    final isBrowser = controller.settings.loginMode == LoginMode.browser;
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(32, 24, 32, 48),
       child: Align(
@@ -90,24 +96,27 @@ class AccountsPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const PageHeader(title: '账户', subtitle: '管理你的游戏身份与登录方式'),
+              PageHeader(
+                title: strings.accounts,
+                subtitle: strings.accountsSubtitle,
+              ),
               const SizedBox(height: 16),
               if (active != null)
-                _ActiveAccountCard(account: active)
+                _ActiveAccountCard(account: active, strings: strings)
               else
-                const InfoBanner(
+                InfoBanner(
                   icon: Icons.person_add_outlined,
-                  title: '还没有活动账户',
-                  message: '先添加一个离线账户，或登录 Microsoft 账户 / 皮肤站账户。',
+                  title: strings.noActiveAccountTitle,
+                  message: strings.noActiveAccountBody,
                 ),
               const SizedBox(height: 24),
               Text(
-                '添加账户',
+                strings.addAccount,
                 style: text.headlineSmall?.copyWith(color: scheme.onSurface),
               ),
               const SizedBox(height: 4),
               Text(
-                '离线、Microsoft 设备代码与 Yggdrasil 皮肤站登录均已接入；凭据只保存在系统安全凭据库。',
+                strings.accountsProvidersHint,
                 style: text.bodyMedium?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
@@ -129,16 +138,16 @@ class AccountsPage extends StatelessWidget {
                           leading: const CircleAvatar(
                             child: Icon(Icons.person_outline),
                           ),
-                          title: '离线账户',
-                          badge: '本地',
-                          description: '用玩家名在本地生成 UUID，不连接 Mojang 验证服务器。适合单人游戏、离线测试与局域网联机。',
+                          title: strings.offlineProviderTitle,
+                          badge: strings.offlineBadge,
+                          description: strings.offlineProviderBody,
                           button: FilledButton.tonalIcon(
                             onPressed: () => _addOffline(context),
                             icon: const Icon(
                               Icons.person_add_outlined,
                               size: 18,
                             ),
-                            label: const Text('添加离线账户'),
+                            label: Text(strings.offlineProviderAction),
                           ),
                         ),
                       ),
@@ -150,15 +159,27 @@ class AccountsPage extends StatelessWidget {
                             size: 44,
                             iconSize: 24,
                           ),
-                          title: 'Microsoft 账户',
-                          badge: controller.microsoftClientId.isEmpty
-                              ? '需应用 ID'
-                              : '已配置',
-                          description: '通过 OAuth 设备代码登录，换取 Xbox Live、XSTS 与 Minecraft 令牌。令牌仅保存在系统安全凭据库，不进入 state JSON。',
+                          title: strings.microsoftProviderTitle,
+                          badge: isBrowser
+                              ? strings.microsoftOneClickBadge
+                              : strings.microsoftDeviceCodeBadge,
+                          description: isBrowser
+                              ? strings.microsoftProviderBodyBrowser
+                              : strings.microsoftProviderBodyDeviceCode,
                           button: FilledButton.tonalIcon(
+                            key: const ValueKey('microsoft-sign-in'),
                             onPressed: () => _loginMicrosoft(context),
-                            icon: const Icon(Icons.login, size: 18),
-                            label: const Text('登录 Microsoft'),
+                            icon: Icon(
+                              isBrowser
+                                  ? Icons.open_in_browser_outlined
+                                  : Icons.login,
+                              size: 18,
+                            ),
+                            label: Text(
+                              isBrowser
+                                  ? strings.microsoftSignInOneClick
+                                  : strings.microsoftSignInDeviceCode,
+                            ),
                           ),
                         ),
                       ),
@@ -168,13 +189,13 @@ class AccountsPage extends StatelessWidget {
                           leading: const CircleAvatar(
                             child: Icon(Icons.public),
                           ),
-                          title: '皮肤站账户',
+                          title: strings.skinSiteProviderTitle,
                           badge: 'Yggdrasil',
-                          description: '使用支持 Yggdrasil 协议的皮肤站账号。令牌保存在系统安全凭据库；启动时通过 authlib-injector 连接对应 API。',
+                          description: strings.skinSiteProviderBody,
                           button: FilledButton.tonalIcon(
                             onPressed: () => _loginSkinSite(context),
                             icon: const Icon(Icons.login, size: 18),
-                            label: const Text('登录皮肤站'),
+                            label: Text(strings.skinSiteProviderAction),
                           ),
                         ),
                       ),
@@ -187,18 +208,18 @@ class AccountsPage extends StatelessWidget {
                 Row(
                   children: [
                     Text(
-                      '全部账户',
+                      strings.allAccounts,
                       style: text.headlineSmall?.copyWith(
                         color: scheme.onSurface,
                       ),
                     ),
                     const SizedBox(width: 10),
-                    Chip(label: Text('${accounts.length} 个账户')),
+                    Chip(label: Text('${accounts.length}')),
                   ],
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '同一时间使用一个活动账户；切换不会改动任何游戏文件。',
+                  strings.allAccountsHint,
                   style: text.bodyMedium?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
@@ -211,6 +232,7 @@ class AccountsPage extends StatelessWidget {
                         _AccountRow(
                           account: accounts[index],
                           isActive: accounts[index].id == active?.id,
+                          strings: strings,
                           onActivate: () => _activate(context, accounts[index]),
                           onRemove: () => _remove(context, accounts[index]),
                         ),
@@ -222,12 +244,10 @@ class AccountsPage extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: 16),
-              const InfoBanner(
+              InfoBanner(
                 icon: Icons.lock_outline,
-                title: '账户数据与凭据',
-                message:
-                    '离线账户只保存玩家名和由它生成的 UUID。Microsoft 与皮肤站令牌保存在操作系统安全凭据库（Windows Credential Manager），'
-                    '不会写入账户 JSON、日志或提交到仓库。',
+                title: strings.accountSecurityTitle,
+                message: strings.accountSecurityBody,
               ),
             ],
           ),
@@ -238,9 +258,10 @@ class AccountsPage extends StatelessWidget {
 }
 
 class _ActiveAccountCard extends StatelessWidget {
-  const _ActiveAccountCard({required this.account});
+  const _ActiveAccountCard({required this.account, required this.strings});
 
   final AccountRecord account;
+  final AppStrings strings;
 
   @override
   Widget build(BuildContext context) {
@@ -269,7 +290,7 @@ class _ActiveAccountCard extends StatelessWidget {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      Chip(label: const Text('当前账户')),
+                      Chip(label: Text(strings.activeAccount)),
                       Chip(label: Text(accountKindLabel(account.kind))),
                     ],
                   ),
@@ -313,40 +334,34 @@ class _ProviderCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     return Card.outlined(
-      child: SizedBox(
-        height: 266,
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  leading,
-                  const Spacer(),
-                  Chip(label: Text(badge), labelStyle: text.labelSmall),
-                ],
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                leading,
+                const Spacer(),
+                Chip(label: Text(badge)),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Text(
+              title,
+              style: text.titleLarge?.copyWith(
+                color: scheme.onSurface,
+                fontWeight: FontWeight.w600,
               ),
-              const SizedBox(height: 12),
-              Text(
-                title,
-                style: text.titleLarge?.copyWith(
-                  color: scheme.onSurface,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Expanded(
-                child: Text(
-                  description,
-                  style: text.bodyMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-              SizedBox(width: double.infinity, child: button),
-            ],
-          ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              description,
+              style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(width: double.infinity, child: button),
+          ],
         ),
       ),
     );
@@ -357,42 +372,61 @@ class _AccountRow extends StatelessWidget {
   const _AccountRow({
     required this.account,
     required this.isActive,
+    required this.strings,
     required this.onActivate,
     required this.onRemove,
   });
 
   final AccountRecord account;
   final bool isActive;
+  final AppStrings strings;
   final VoidCallback onActivate;
   final VoidCallback onRemove;
 
   IconData get _kindIcon => switch (account.kind) {
     AccountKind.offline => Icons.person_outline,
-    AccountKind.microsoft => Icons.login,
+    AccountKind.microsoft => Icons.window_outlined,
     AccountKind.skinSite => Icons.public,
   };
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return ListTile(
-      leading: CircleAvatar(child: Icon(_kindIcon)),
-      title: Text(account.name),
-      subtitle: Text(
-        '${accountKindLabel(account.kind)} · ${account.uuid}',
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-      ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: Row(
         children: [
+          CircleAvatar(child: Icon(_kindIcon)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  account.name,
+                  style: text.titleMedium,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  '${accountKindLabel(account.kind)} · ${account.compactUuid}',
+                  style: text.bodySmall,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
           if (isActive)
-            Chip(label: Text('当前', style: text.labelSmall))
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: Icon(Icons.check_circle, size: 20),
+            )
           else
-            TextButton(onPressed: onActivate, child: const Text('设为当前')),
+            TextButton(onPressed: onActivate, child: Text(strings.switchTo)),
           IconButton(
+            tooltip: strings.removeAccountAction,
             onPressed: onRemove,
-            tooltip: '移除账户',
             icon: const Icon(Icons.delete_outline),
           ),
         ],

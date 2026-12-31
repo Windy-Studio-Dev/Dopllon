@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app_version.dart';
 import '../../error_text.dart';
+import '../../l10n/app_strings.dart';
 import '../../models/models.dart';
 import '../../state/launcher_controller.dart';
 import '../dialogs.dart';
@@ -15,6 +16,18 @@ import '../settings_sections.dart';
 import '../widgets/common.dart';
 import '../widgets/m3_cards.dart';
 import '../widgets/minecraft_visuals.dart';
+
+extension _SettingsSectionStrings on SettingsSection {
+  String labelFor(AppStrings strings) => switch (this) {
+    SettingsSection.java => strings.javaSection,
+    SettingsSection.game => strings.gameSection,
+    SettingsSection.downloads => strings.downloadsSection,
+    SettingsSection.performance => strings.performanceSection,
+    SettingsSection.general => strings.generalSection,
+    SettingsSection.appearance => strings.appearanceSection,
+    SettingsSection.about => strings.aboutSection,
+  };
+}
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({
@@ -31,6 +44,7 @@ class SettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final strings = AppStrings.resolve(controller.settings.language);
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(32, 24, 32, 48),
       child: Align(
@@ -40,9 +54,9 @@ class SettingsPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const PageHeader(
-                title: '设置',
-                subtitle: 'Java、下载源与目录、版本隔离、外观与数据位置',
+              PageHeader(
+                title: strings.settingsTitle,
+                subtitle: strings.settingsSubtitle,
               ),
               const SizedBox(height: 16),
               Wrap(
@@ -53,7 +67,7 @@ class SettingsPage extends StatelessWidget {
                     ChoiceChip(
                       key: ValueKey('settings-tab-${item.name}'),
                       avatar: Icon(item.icon, size: 18),
-                      label: Text(item.label),
+                      label: Text(item.labelFor(strings)),
                       selected: item == section,
                       onSelected: (_) => onSelectSection(item),
                     ),
@@ -66,6 +80,9 @@ class SettingsPage extends StatelessWidget {
                 SettingsSection.downloads => _DownloadsSection(
                   controller: controller,
                 ),
+                SettingsSection.performance => _PerformanceSection(
+                  controller: controller,
+                ),
                 SettingsSection.general => _GeneralSection(
                   controller: controller,
                 ),
@@ -76,7 +93,7 @@ class SettingsPage extends StatelessWidget {
               },
               const SizedBox(height: 8),
               Text(
-                '设置保存在启动器数据目录：${controller.paths.rootPath}',
+                strings.settingsStoredAt(controller.paths.rootPath),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.bodySmall
@@ -106,6 +123,7 @@ class _JavaSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
+    final strings = AppStrings.resolve(controller.settings.language);
     final runtimes = controller.javaRuntimes;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -126,14 +144,16 @@ class _JavaSection extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Java 环境',
+                            strings.javaRuntimeTitle,
                             style: text.headlineSmall?.copyWith(
                               color: scheme.onSurface,
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            '只读取路径并运行 java -version，不下载、不修改 Java 安装',
+                            strings.isZh
+                                ? '只读取路径并运行 java -version，不下载、不修改 Java 安装'
+                                : 'Only reads paths and runs java -version; never downloads or modifies Java.',
                             style: text.bodyMedium?.copyWith(
                               color: scheme.onSurfaceVariant,
                             ),
@@ -153,7 +173,11 @@ class _JavaSection extends StatelessWidget {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.refresh, size: 18),
-                      label: Text(controller.javaDetecting ? '检测中…' : '重新检测'),
+                      label: Text(
+                        controller.javaDetecting
+                            ? 'Detecting…'
+                            : 'Detect again',
+                      ),
                     ),
                   ],
                 ),
@@ -171,8 +195,8 @@ class _JavaSection extends StatelessWidget {
                 ),
               _ChoiceTile(
                 selected: controller.settings.javaPath == null,
-                title: '自动选择最合适的 Java',
-                subtitle: '按游戏版本要求优先匹配主版本，再选择最接近的更高版本。',
+                title: 'Automatically pick the best Java',
+                subtitle: 'Matches the version requirement by major release, then picks the nearest newer build.',
                 onTap: () => controller.setJavaPath(null),
               ),
               for (final runtime in runtimes)
@@ -192,7 +216,7 @@ class _JavaSection extends StatelessWidget {
                     vertical: 12,
                   ),
                   child: Text(
-                    '没有检测到可用的 Java。可以在下方手动指定路径，或先安装适配版本的 Java。',
+                    'No usable Java detected. Pick a path below or install a compatible Java runtime.',
                     style: text.bodyMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
@@ -209,11 +233,11 @@ class _JavaSection extends StatelessWidget {
                         controller,
                       );
                       if (changed && context.mounted) {
-                        showAppSnackBar(context, 'Java 路径已更新。');
+                        showAppSnackBar(context, 'Java path updated.');
                       }
                     },
                     icon: const Icon(Icons.folder_open_outlined, size: 18),
-                    label: const Text('手动指定 Java 路径'),
+                    label: const Text('Set Java path manually'),
                   ),
                 ),
               ),
@@ -223,10 +247,8 @@ class _JavaSection extends StatelessWidget {
         const SizedBox(height: 14),
         const InfoBanner(
           icon: Icons.info_outline,
-          title: '运行时选择说明',
-          message:
-              '启动器只使用检测到的已有 Java；手动指定可以是 java 可执行文件、bin 目录或 Java 主目录。'
-              '内存等 JVM 参数不会写入游戏目录。',
+          title: 'How Java is chosen',
+          message: 'Dopllon only uses existing detected Java; a manual path can be java.exe, a bin folder, or a Java home. Heap and other JVM flags never get written into the game directory.',
         ),
       ],
     );
@@ -270,19 +292,40 @@ class _GameSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PaddedCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const _SettingHeading(
-            icon: Icons.memory,
-            title: '内存与性能',
-            subtitle: '只作为 JVM 最大堆参数传给 Java，不会写入游戏 options.txt',
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final strings = AppStrings.resolve(controller.settings.language);
+    final settings = controller.settings;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PaddedCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _SettingHeading(
+                icon: Icons.memory,
+                title: strings.memoryTitle,
+                subtitle: strings.gameMemorySubtitle,
+              ),
+              const SizedBox(height: 18),
+              _MemoryControl(controller: controller),
+              const SizedBox(height: 8),
+              Divider(color: scheme.outlineVariant),
+              const SizedBox(height: 4),
+              Text(
+                strings.gameMoreInPerformance,
+                style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '${settings.jvmGc.flag} · ${settings.maxDownloadConcurrency} ${strings.downloadsSection}',
+                style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+            ],
           ),
-          const SizedBox(height: 18),
-          _MemoryControl(controller: controller),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -298,11 +341,15 @@ class _MemoryControl extends StatefulWidget {
 
 class _MemoryControlState extends State<_MemoryControl> {
   late double _value;
+  late TextEditingController _text;
 
   @override
   void initState() {
     super.initState();
     _value = widget.controller.settings.memoryMb.toDouble();
+    _text = TextEditingController(
+      text: widget.controller.settings.memoryMb.toString(),
+    );
   }
 
   @override
@@ -312,6 +359,27 @@ class _MemoryControlState extends State<_MemoryControl> {
     if (oldWidget.controller.settings.memoryMb !=
         widget.controller.settings.memoryMb) {
       _value = newValue;
+      _text.text = newValue.round().toString();
+    }
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  Future<void> _commit(int value) async {
+    final clamped = value.clamp(512, 65536);
+    if (clamped == widget.controller.settings.memoryMb) {
+      return;
+    }
+    try {
+      await widget.controller.setMemoryMb(clamped);
+    } catch (error) {
+      if (mounted) {
+        showAppSnackBar(context, describeError(error), error: true);
+      }
     }
   }
 
@@ -319,46 +387,556 @@ class _MemoryControlState extends State<_MemoryControl> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
+    final strings = AppStrings.resolve(widget.controller.settings.language);
     final memory = _value.round();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Text(
-              'JVM 最大堆内存',
-              style: text.titleMedium?.copyWith(color: scheme.onSurface),
+            Expanded(
+              child: Text(
+                strings.memoryPerformance,
+                style: text.titleMedium?.copyWith(color: scheme.onSurface),
+              ),
             ),
-            const Spacer(),
-            Text(
-              '$memory MB',
-              style: text.titleMedium?.copyWith(
-                color: scheme.primary,
-                fontWeight: FontWeight.w600,
+            const SizedBox(width: 12),
+            SizedBox(
+              width: 96,
+              height: 40,
+              child: TextField(
+                key: const ValueKey('memory-input'),
+                controller: _text,
+                keyboardType: TextInputType.number,
+                textAlign: TextAlign.end,
+                decoration: const InputDecoration(
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  suffixText: 'MB',
+                  isDense: true,
+                ),
+                onSubmitted: (typed) async {
+                  final parsed = int.tryParse(typed.trim());
+                  if (parsed != null) {
+                    final clamped = parsed.clamp(512, 65536);
+                    setState(() => _value = clamped.toDouble());
+                    await _commit(clamped);
+                  } else {
+                    _text.text = memory.toString();
+                  }
+                },
               ),
             ),
           ],
         ),
-        Slider(
-          value: _value.clamp(512, 8192).toDouble(),
-          min: 512,
-          max: 8192,
-          divisions: 30,
-          label: '$memory MB',
-          onChanged: (value) => setState(() => _value = value),
-          onChangeEnd: (value) async {
-            try {
-              await widget.controller.setMemoryMb(value.round());
-            } catch (error) {
-              if (context.mounted) {
-                showAppSnackBar(context, describeError(error), error: true);
-              }
-            }
-          },
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: Slider(
+                key: const ValueKey('memory-slider'),
+                value: _value.clamp(512, 65536).toDouble(),
+                min: 512,
+                max: 65536,
+                divisions: 127,
+                label: '$memory MB',
+                onChanged: (value) {
+                  final rounded = (value / 512).round() * 512;
+                  setState(() {
+                    _value = rounded.clamp(512, 65536).toDouble();
+                    _text.text = _value.round().toString();
+                  });
+                },
+                onChangeEnd: (value) async {
+                  final rounded = (value / 512).round() * 512;
+                  await _commit(rounded);
+                },
+              ),
+            ),
+          ],
         ),
+        Row(
+          children: [
+            Text(
+              '512 MB',
+              style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+            const Spacer(),
+            Text(
+              '64 GB',
+              style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
         Text(
-          '范围 512–8192 MB，按 256 MB 调整。修改只影响下一次启动的 JVM 参数。',
+          strings.memoryRangeHint,
           style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+        ),
+      ],
+    );
+  }
+}
+
+class _PerformanceSection extends StatelessWidget {
+  const _PerformanceSection({required this.controller});
+
+  final LauncherController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final strings = AppStrings.resolve(controller.settings.language);
+    final settings = controller.settings;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PaddedCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _SettingHeading(
+                icon: Icons.speed,
+                title: strings.performanceJvmTitle,
+                subtitle: strings.performanceJvmSubtitle,
+              ),
+              const SizedBox(height: 16),
+              Text(strings.gcLabel, style: text.labelLarge),
+              const SizedBox(height: 8),
+              SegmentedButton<GcProfile>(
+                key: const ValueKey('gc-profile-segmented'),
+                segments: const [
+                  ButtonSegment(
+                    value: GcProfile.g1,
+                    label: Text('G1'),
+                    icon: Icon(Icons.auto_graph_outlined, size: 18),
+                  ),
+                  ButtonSegment(
+                    value: GcProfile.zgc,
+                    label: Text('ZGC'),
+                    icon: Icon(Icons.bolt_outlined, size: 18),
+                  ),
+                  ButtonSegment(
+                    value: GcProfile.serial,
+                    label: Text('Serial'),
+                    icon: Icon(Icons.hourglass_empty_outlined, size: 18),
+                  ),
+                ],
+                selected: {settings.jvmGc},
+                onSelectionChanged: (values) {
+                  if (values.isNotEmpty) {
+                    controller.setGcProfile(values.first);
+                  }
+                },
+              ),
+              const SizedBox(height: 8),
+              Text(
+                strings.gcSubtitle,
+                style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+              const SizedBox(height: 12),
+              SwitchListTile(
+                key: const ValueKey('performance-huge-pages'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(strings.hugePagesLabel),
+                value: settings.jvmHugePages,
+                onChanged: (value) => controller.setJvmHugePages(value),
+              ),
+              SwitchListTile(
+                key: const ValueKey('performance-confirm-launch'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(strings.confirmLaunchLabel),
+                value: settings.confirmBeforeLaunch,
+                onChanged: (value) => controller.setConfirmBeforeLaunch(value),
+              ),
+              SwitchListTile(
+                key: const ValueKey('performance-notify-exit'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(strings.notifyExitLabel),
+                value: settings.notifyOnGameExit,
+                onChanged: (value) => controller.setNotifyOnGameExit(value),
+              ),
+              const SizedBox(height: 4),
+              Divider(color: scheme.outlineVariant),
+              const SizedBox(height: 8),
+              _WindowSizeEditor(controller: controller, strings: strings),
+              TextButton.icon(
+                onPressed: controller.settings.fullscreen
+                    ? null
+                    : () => controller.setFullscreen(true),
+                icon: const Icon(Icons.fullscreen, size: 18),
+                label: Text(
+                  controller.settings.fullscreen
+                      ? strings.fullscreenOnLabel
+                      : strings.fullscreenOffLabel,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        PaddedCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _SettingHeading(
+                icon: Icons.download_outlined,
+                title: strings.performanceDownloadTitle,
+                subtitle: strings.performanceDownloadSubtitle,
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      strings.downloadConcurrency,
+                      style: text.titleMedium?.copyWith(
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 190,
+                    child: OutlinedButton.icon(
+                      key: const ValueKey('download-concurrency-add'),
+                      onPressed:
+                          controller.settings.maxDownloadConcurrency >= 32
+                          ? null
+                          : () => controller.setMaxDownloadConcurrency(
+                              controller.settings.maxDownloadConcurrency + 1,
+                            ),
+                      icon: const Icon(Icons.add, size: 18),
+                      label: Text(
+                        '${controller.settings.maxDownloadConcurrency}',
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    key: const ValueKey('download-concurrency-sub'),
+                    tooltip: strings.inherited,
+                    onPressed: controller.settings.maxDownloadConcurrency <= 1
+                        ? null
+                        : () => controller.setMaxDownloadConcurrency(
+                            controller.settings.maxDownloadConcurrency - 1,
+                          ),
+                    icon: const Icon(Icons.remove),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Slider(
+                value: controller.settings.maxDownloadConcurrency.toDouble(),
+                min: 1,
+                max: 32,
+                divisions: 31,
+                label: '${controller.settings.maxDownloadConcurrency}',
+                onChanged: (value) {
+                  controller.setMaxDownloadConcurrency(value.round());
+                },
+              ),
+              Text(
+                strings.downloadConcurrencyHint,
+                style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      strings.downloadRetries,
+                      style: text.titleMedium?.copyWith(
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    key: const ValueKey('download-retries-sub'),
+                    onPressed: controller.settings.downloadRetries <= 0
+                        ? null
+                        : () => controller.setDownloadRetries(
+                            controller.settings.downloadRetries - 1,
+                          ),
+                    icon: const Icon(Icons.remove),
+                  ),
+                  SizedBox(
+                    width: 32,
+                    child: Text(
+                      '${controller.settings.downloadRetries}',
+                      textAlign: TextAlign.center,
+                      style: text.titleMedium,
+                    ),
+                  ),
+                  IconButton(
+                    key: const ValueKey('download-retries-add'),
+                    onPressed: controller.settings.downloadRetries >= 8
+                        ? null
+                        : () => controller.setDownloadRetries(
+                            controller.settings.downloadRetries + 1,
+                          ),
+                    icon: const Icon(Icons.add),
+                  ),
+                ],
+              ),
+              Text(
+                strings.downloadRetriesHint,
+                style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+              const SizedBox(height: 16),
+              Divider(color: scheme.outlineVariant),
+              const SizedBox(height: 12),
+              Text(strings.loginModeLabel, style: text.labelLarge),
+              const SizedBox(height: 8),
+              SegmentedButton<LoginMode>(
+                key: const ValueKey('login-mode-segmented'),
+                segments: [
+                  ButtonSegment(
+                    value: LoginMode.browser,
+                    label: Text(strings.loginModeBrowser),
+                    icon: const Icon(Icons.open_in_browser_outlined, size: 18),
+                  ),
+                  ButtonSegment(
+                    value: LoginMode.deviceCode,
+                    label: Text(strings.loginModeDeviceCode),
+                    icon: const Icon(Icons.pin_outlined, size: 18),
+                  ),
+                ],
+                selected: {settings.loginMode},
+                onSelectionChanged: (values) {
+                  if (values.isNotEmpty) {
+                    controller.setLoginMode(values.first);
+                  }
+                },
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        Card.outlined(
+          child: Column(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.translate),
+                title: Text(strings.languageLabel),
+                subtitle: Text(_languageLabel(settings.language)),
+                trailing: DropdownButton<AppLanguage>(
+                  key: const ValueKey('language-dropdown'),
+                  value: settings.language,
+                  underline: const SizedBox.shrink(),
+                  items: [
+                    DropdownMenuItem(
+                      value: AppLanguage.system,
+                      child: Text(strings.languageSystem),
+                    ),
+                    DropdownMenuItem(
+                      value: AppLanguage.zh,
+                      child: Text('简体中文'),
+                    ),
+                    DropdownMenuItem(
+                      value: AppLanguage.en,
+                      child: Text('English'),
+                    ),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) {
+                      controller.setLanguage(value);
+                    }
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        PaddedCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _SettingHeading(
+                icon: Icons.science_outlined,
+                title: strings.glClearLauncherLabel,
+                subtitle: strings.glClearLauncherHint,
+              ),
+              const SizedBox(height: 12),
+              _InlineTextSetting(
+                label: strings.glClearLauncherLabel,
+                initialValue: settings.glClearLauncher ?? '',
+                hint: 'default · legacy · std140',
+                onApply: (value) => controller.setGlClearLauncher(value),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _languageLabel(AppLanguage language) => switch (language) {
+    AppLanguage.system => AppStrings.resolve(language).languageSystem,
+    AppLanguage.zh => '简体中文',
+    AppLanguage.en => 'English',
+  };
+}
+
+class _WindowSizeEditor extends StatefulWidget {
+  const _WindowSizeEditor({required this.controller, required this.strings});
+
+  final LauncherController controller;
+  final AppStrings strings;
+
+  @override
+  State<_WindowSizeEditor> createState() => _WindowSizeEditorState();
+}
+
+class _WindowSizeEditorState extends State<_WindowSizeEditor> {
+  late final TextEditingController _widthController;
+  late final TextEditingController _heightController;
+
+  @override
+  void initState() {
+    super.initState();
+    _widthController = TextEditingController(
+      text: widget.controller.settings.maxGameWidth?.toString() ?? '',
+    );
+    _heightController = TextEditingController(
+      text: widget.controller.settings.maxGameHeight?.toString() ?? '',
+    );
+  }
+
+  @override
+  void dispose() {
+    _widthController.dispose();
+    _heightController.dispose();
+    super.dispose();
+  }
+
+  void _apply() {
+    final width = int.tryParse(_widthController.text.trim());
+    final height = int.tryParse(_heightController.text.trim());
+    widget.controller.setGameWindowSize(
+      width: width?.clamp(256, 16384),
+      height: height?.clamp(256, 16384),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(widget.strings.windowSizeLabel, style: text.titleMedium),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                key: const ValueKey('game-width-input'),
+                controller: _widthController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Width',
+                  hintText: '1280',
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: TextField(
+                key: const ValueKey('game-height-input'),
+                controller: _heightController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Height',
+                  hintText: '720',
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            FilledButton.tonal(
+              key: const ValueKey('apply-window-size'),
+              onPressed: _apply,
+              child: Text(widget.strings.applyButton),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          widget.strings.windowSizeHint,
+          style: text.bodySmall?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _InlineTextSetting extends StatefulWidget {
+  const _InlineTextSetting({
+    required this.label,
+    required this.initialValue,
+    required this.hint,
+    required this.onApply,
+  });
+
+  final String label;
+  final String initialValue;
+  final String hint;
+  final Future<void> Function(String value) onApply;
+
+  @override
+  State<_InlineTextSetting> createState() => _InlineTextSettingState();
+}
+
+class _InlineTextSettingState extends State<_InlineTextSetting> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialValue);
+  }
+
+  @override
+  void didUpdateWidget(covariant _InlineTextSetting oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialValue != widget.initialValue &&
+        _controller.text != widget.initialValue) {
+      _controller.text = widget.initialValue;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppStrings.forPreference(
+      AppLanguage.system,
+      platformLanguage: Localizations.maybeLocaleOf(context)?.languageCode,
+    );
+    return Row(
+      children: [
+        Expanded(
+          child: TextField(
+            key: const ValueKey('gl-clear-launcher-input'),
+            controller: _controller,
+            decoration: InputDecoration(
+              labelText: widget.label,
+              hintText: widget.hint,
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        FilledButton.tonal(
+          onPressed: () => widget.onApply(_controller.text.trim()),
+          child: Text(strings.applyButton),
         ),
       ],
     );
@@ -371,17 +949,21 @@ class _DownloadsSection extends StatelessWidget {
   final LauncherController controller;
 
   Future<void> _pickDirectory(BuildContext context) async {
+    final strings = AppStrings.resolve(controller.settings.language);
     try {
       final selected = await getDirectoryPath(
         initialDirectory: controller.gameDirectory,
-        confirmButtonText: '选择目录',
+        confirmButtonText: strings.directoryPickerTitle,
       );
       if (selected == null) {
         return;
       }
       await controller.setGameDirectory(selected);
       if (context.mounted) {
-        showAppSnackBar(context, '后续安装将使用新目录：${controller.gameDirectory}');
+        showAppSnackBar(
+          context,
+          strings.directoryChangedTo(controller.gameDirectory),
+        );
       }
     } catch (error) {
       if (context.mounted) {
@@ -394,7 +976,11 @@ class _DownloadsSection extends StatelessWidget {
     try {
       await controller.setGameDirectory(null);
       if (context.mounted) {
-        showAppSnackBar(context, '已恢复默认下载目录。');
+        showAppSnackBar(
+          context,
+          AppStrings.resolve(controller.settings.language)
+              .defaultDirectoryRestored,
+        );
       }
     } catch (error) {
       if (context.mounted) {
@@ -412,7 +998,8 @@ class _DownloadsSection extends StatelessWidget {
       if (context.mounted && controller.versionsError != null) {
         showAppSnackBar(
           context,
-          '已保存下载源，但刷新版本列表失败：${controller.versionsError}',
+          AppStrings.resolve(controller.settings.language)
+              .sourceRefreshFailed(controller.versionsError!),
           error: true,
         );
       }
@@ -437,6 +1024,9 @@ class _DownloadsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
+    final strings = AppStrings.resolve(controller.settings.language);
+    final isolateExample =
+        '${controller.gameDirectory}${Platform.pathSeparator}versions${Platform.pathSeparator}<${strings.versionWord}>${Platform.pathSeparator}.minecraft';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -444,24 +1034,25 @@ class _DownloadsSection extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const _SettingHeading(
+              _SettingHeading(
                 icon: Icons.cloud_download_outlined,
-                title: '下载源',
-                subtitle: '下载源只改变文件从哪台服务器获取，所有文件仍按 Mojang 元数据中的 SHA-1 校验',
+                title: strings.downloadSourceTitle,
+                subtitle: strings.downloadSourceSubtitle,
               ),
               const SizedBox(height: 16),
               SegmentedButton<DownloadSource>(
+                key: const ValueKey('download-source-segmented'),
                 showSelectedIcon: true,
-                segments: const [
+                segments: [
                   ButtonSegment<DownloadSource>(
                     value: DownloadSource.official,
-                    icon: Icon(Icons.verified_outlined),
-                    label: Text('官方源（Mojang）'),
+                    icon: const Icon(Icons.verified_outlined),
+                    label: Text(strings.downloadSourceOfficial),
                   ),
                   ButtonSegment<DownloadSource>(
                     value: DownloadSource.bmclapi,
-                    icon: Icon(Icons.public),
-                    label: Text('BMCLAPI 镜像'),
+                    icon: const Icon(Icons.public),
+                    label: Text(strings.downloadSourceMirror),
                   ),
                 ],
                 selected: {controller.downloadSource},
@@ -474,8 +1065,8 @@ class _DownloadsSection extends StatelessWidget {
               const SizedBox(height: 12),
               Text(
                 controller.downloadSource == DownloadSource.official
-                    ? '默认使用 Mojang 官方服务。版本清单、库文件、客户端与资源文件都会从官方地址获取。'
-                    : '使用 BMCLAPI 社区镜像（第三方）加速。版本元数据仍与官方 SHA-1 校验；镜像不可用时可在上方切回官方源。',
+                    ? strings.downloadSourceOfficialBody
+                    : strings.downloadSourceMirrorBody,
                 style: text.bodyMedium?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
@@ -488,10 +1079,10 @@ class _DownloadsSection extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const _SettingHeading(
+              _SettingHeading(
                 icon: Icons.folder_open_outlined,
-                title: '游戏下载目录',
-                subtitle: '后续安装使用此目录；已安装的实例保留它们原来的位置，不会被移动或覆盖',
+                title: strings.gameDownloadDirectory,
+                subtitle: strings.gameDownloadDirectorySubtitle,
               ),
               const SizedBox(height: 14),
               Container(
@@ -524,19 +1115,19 @@ class _DownloadsSection extends StatelessWidget {
                       Icons.drive_folder_upload_outlined,
                       size: 18,
                     ),
-                    label: const Text('选择目录'),
+                    label: Text(strings.chooseDirectory),
                   ),
                   OutlinedButton(
                     onPressed: controller.busy
                         ? null
                         : () => _resetDirectory(context),
-                    child: const Text('恢复默认'),
+                    child: Text(strings.restoreDefault),
                   ),
                 ],
               ),
               const SizedBox(height: 8),
               Text(
-                '下载目录必须可写；启动器只会在这个目录中发布新文件。',
+                strings.gameDownloadDirectoryHint,
                 style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
               ),
             ],
@@ -553,19 +1144,16 @@ class _DownloadsSection extends StatelessWidget {
                 onChanged: controller.busy
                     ? null
                     : (value) => _changeIsolation(context, value),
-                title: const Text('版本隔离（新安装）'),
-                subtitle: const Text(
-                  '为每个新安装版本创建 instances/<版本> 目录，保存独立的存档、配置、资源包与模组。'
-                  '库和资源仍共享；已安装实例保持安装时的设置。',
-                ),
+                title: Text(strings.isolationNewInstalls),
+                subtitle: Text(strings.isolationNewInstallsBody),
                 secondary: const Icon(Icons.difference_outlined),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
                 child: Text(
                   controller.isolateVersions
-                      ? '开启时，新实例的游戏目录将是：${controller.gameDirectory}${Platform.pathSeparator}instances${Platform.pathSeparator}<版本>'
-                      : '关闭时，新实例的游戏目录就是下载目录：${controller.gameDirectory}（多个版本共享存档与模组）',
+                      ? strings.isolationExampleOn(isolateExample)
+                      : strings.isolationExampleOff(controller.gameDirectory),
                   style: text.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
@@ -586,6 +1174,7 @@ class _GeneralSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppStrings.resolve(controller.settings.language);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -593,25 +1182,32 @@ class _GeneralSection extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const _SettingHeading(
+              _SettingHeading(
                 icon: Icons.folder_copy_outlined,
-                title: '数据位置',
-                subtitle: '启动器状态、缓存、日志与游戏目录分开管理；游戏实例是一个独立目录',
+                title: strings.dataLocationTitle,
+                subtitle: strings.dataLocationSubtitle,
               ),
               const SizedBox(height: 14),
-              _PathBlock(label: '启动器数据目录', value: controller.paths.rootPath),
-              _PathBlock(label: '当前下载目录', value: controller.gameDirectory),
-              _PathBlock(label: '启动器版本', value: 'v$kDopllonVersion'),
+              _PathBlock(
+                label: strings.launcherDataDir,
+                value: controller.paths.rootPath,
+              ),
+              _PathBlock(
+                label: strings.currentDownloadDir,
+                value: controller.gameDirectory,
+              ),
+              _PathBlock(
+                label: strings.launcherVersion,
+                value: 'v$kDopllonVersion',
+              ),
             ],
           ),
         ),
         const SizedBox(height: 14),
-        const InfoBanner(
+        InfoBanner(
           icon: Icons.shield_outlined,
-          title: '文件保护与独立进程',
-          message:
-              '安装只创建缺失的新文件，遇到内容不同的已有文件会停止并报告，绝不覆盖。'
-              '游戏由独立进程启动，关闭或崩溃退出启动器不会结束游戏；所有状态、缓存和日志都在启动器数据目录。',
+          title: strings.fileProtectionTitle,
+          message: strings.fileProtectionBody,
         ),
       ],
     );
@@ -658,34 +1254,34 @@ class _AppearanceSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
+    final strings = AppStrings.resolve(controller.settings.language);
     return PaddedCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _SettingHeading(
+          _SettingHeading(
             icon: Icons.palette_outlined,
-            title: '外观',
-            subtitle: 'Material 3 主题会立即生效，并保存在启动器数据目录',
+            title: strings.appearanceSection,
+            subtitle: strings.appearanceSubtitle,
           ),
           const SizedBox(height: 16),
           SegmentedButton<AppThemePreference>(
-            segments: const [
+            key: const ValueKey('theme-mode-segmented'),
+            segments: [
               ButtonSegment<AppThemePreference>(
                 value: AppThemePreference.system,
-                icon: Icon(Icons.brightness_auto_outlined),
-                label: Text('跟随系统'),
+                icon: const Icon(Icons.brightness_auto_outlined),
+                label: Text(strings.themeSystem),
               ),
               ButtonSegment<AppThemePreference>(
                 value: AppThemePreference.light,
-                icon: Icon(Icons.light_mode_outlined),
-                label: Text('浅色'),
+                icon: const Icon(Icons.light_mode_outlined),
+                label: Text(strings.themeLight),
               ),
               ButtonSegment<AppThemePreference>(
                 value: AppThemePreference.dark,
-                icon: Icon(Icons.dark_mode_outlined),
-                label: Text('深色'),
+                icon: const Icon(Icons.dark_mode_outlined),
+                label: Text(strings.themeDark),
               ),
             ],
             selected: {controller.settings.theme},
@@ -702,10 +1298,38 @@ class _AppearanceSection extends StatelessWidget {
               }
             },
           ),
-          const SizedBox(height: 14),
-          Text(
-            '配色来自 Material 3 的种子色方案；卡片、按钮、输入框与图标均使用 Material 3 组件。',
-            style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+          const SizedBox(height: 16),
+          Divider(color: Theme.of(context).colorScheme.outlineVariant),
+          const SizedBox(height: 8),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.translate),
+            title: Text(strings.languageLabel),
+            subtitle: Text(strings.languageHint),
+            trailing: DropdownButton<AppLanguage>(
+              key: const ValueKey('language-dropdown'),
+              value: controller.settings.language,
+              underline: const SizedBox.shrink(),
+              items: [
+                DropdownMenuItem(
+                  value: AppLanguage.system,
+                  child: Text(strings.languageSystem),
+                ),
+                const DropdownMenuItem(
+                  value: AppLanguage.zh,
+                  child: Text('简体中文'),
+                ),
+                const DropdownMenuItem(
+                  value: AppLanguage.en,
+                  child: Text('English'),
+                ),
+              ],
+              onChanged: (value) {
+                if (value != null) {
+                  controller.setLanguage(value);
+                }
+              },
+            ),
           ),
         ],
       ),
@@ -724,15 +1348,15 @@ class _AboutSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _SettingHeading(
+          _SettingHeading(
             icon: Icons.info_outline,
             title: 'Dopllon',
-            subtitle: '一个用 Flutter Material 3 与 C++20 构建的开源游戏启动器',
+            subtitle: 'Flutter Material 3 · C++20',
           ),
           const SizedBox(height: 14),
           Text(
-            '当前版本 v$kDopllonVersion。优先支持 Minecraft: Java Edition 的原版安装与启动，'
-            '并保留微软账户、皮肤站账户、Mod 与更多游戏的可扩展架构。',
+            'Open-source game launcher · v$kDopllonVersion · LGPL-3.0-or-later\n'
+            'Dopllon is not affiliated with Mojang, Microsoft or Oracle.',
             style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: 14),
@@ -756,8 +1380,7 @@ class _AboutSection extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           Text(
-            '界面图标使用 Material Icons；Minecraft、Java 与 Microsoft 标志归各自权利人所有，'
-            '仅用于标识对应游戏与平台。项目与 Mojang、Microsoft、Oracle 没有关联。',
+            'UI icons: Material Icons. Minecraft, Java and Microsoft marks belong to their respective owners.',
             style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
           ),
         ],

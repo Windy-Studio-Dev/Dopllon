@@ -3,8 +3,12 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/app_strings.dart';
+import '../../models/models.dart';
 import '../../state/launcher_controller.dart';
 import '../dialogs.dart';
+import '../instance_dialog.dart';
+import '../settings_sections.dart';
 import '../widgets/common.dart';
 import '../widgets/m3_cards.dart';
 import '../widgets/minecraft_visuals.dart';
@@ -17,31 +21,43 @@ class HomePage extends StatelessWidget {
     super.key,
     required this.controller,
     required this.onNavigate,
+    this.onOpenSettings,
   });
 
   final LauncherController controller;
   final ValueChanged<int> onNavigate;
+  final void Function([SettingsSection? section])? onOpenSettings;
 
-  String _greeting() {
+  String _greeting(AppStrings strings) {
     final account = controller.activeAccount;
     final target = controller.targetVersion;
     final installed = controller.installedTarget;
     if (account == null) {
-      return '选择版本、安装，然后开始游戏。';
+      return strings.greetingNoAccount;
     }
     if (installed != null && target != null) {
-      return '${account.name}，Minecraft ${target.id} 已准备就绪。';
+      return strings.greetingReady(account.name, target.id);
     }
     if (target != null) {
-      return '${account.name}，当前目标为 Minecraft ${target.id}。';
+      return strings.greetingTarget(account.name, target.id);
     }
-    return '${account.name}，正在获取版本信息…';
+    return strings.greetingLoading(account.name);
+  }
+
+  void _goSettings() {
+    final open = onOpenSettings;
+    if (open != null) {
+      open(SettingsSection.game);
+    } else {
+      onNavigate(4);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
+    final strings = AppStrings.resolve(controller.settings.language);
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(32, 24, 32, 48),
       child: Align(
@@ -51,9 +67,13 @@ class HomePage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              PageHeader(title: '开始游戏', subtitle: _greeting()),
+              PageHeader(title: strings.home, subtitle: _greeting(strings)),
               const SizedBox(height: 20),
-              _LaunchHero(controller: controller, onNavigate: onNavigate),
+              _LaunchHero(
+                controller: controller,
+                onNavigate: onNavigate,
+                onOpenSettings: _goSettings,
+              ),
               if (controller.running != null) ...[
                 const SizedBox(height: 12),
                 Card.outlined(
@@ -63,11 +83,13 @@ class HomePage extends StatelessWidget {
                       color: Colors.teal,
                       size: 16,
                     ),
-                    title: const Text('游戏运行中'),
-                    subtitle: Text('PID ${controller.running!.pid} · 独立进程'),
+                    title: Text(strings.runningLabel),
+                    subtitle: Text(
+                      strings.runningProcess(controller.running!.pid),
+                    ),
                     trailing: IconButton(
                       key: const ValueKey('home-refresh-running'),
-                      tooltip: '重新检测运行状态',
+                      tooltip: strings.refreshRunningTip,
                       onPressed: controller.refreshRunningState,
                       icon: const Icon(Icons.refresh),
                     ),
@@ -82,7 +104,7 @@ class HomePage extends StatelessWidget {
               Row(
                 children: [
                   Text(
-                    '已安装版本',
+                    strings.installedVersions,
                     style: text.headlineSmall?.copyWith(
                       color: scheme.onSurface,
                     ),
@@ -92,7 +114,7 @@ class HomePage extends StatelessWidget {
                     TextButton.icon(
                       onPressed: () => chooseTargetVersion(context, controller),
                       icon: const Icon(Icons.add, size: 18),
-                      label: const Text('安装新版本'),
+                      label: Text(strings.installNewVersion),
                     ),
                 ],
               ),
@@ -118,6 +140,11 @@ class HomePage extends StatelessWidget {
                             controller,
                             versionId: instance.versionId,
                           ),
+                          onManage: () => showInstanceSettingsDialog(
+                            context,
+                            controller,
+                            instance.versionId,
+                          ),
                         ),
                       ),
                   ],
@@ -131,10 +158,15 @@ class HomePage extends StatelessWidget {
 }
 
 class _LaunchHero extends StatelessWidget {
-  const _LaunchHero({required this.controller, required this.onNavigate});
+  const _LaunchHero({
+    required this.controller,
+    required this.onNavigate,
+    required this.onOpenSettings,
+  });
 
   final LauncherController controller;
   final ValueChanged<int> onNavigate;
+  final VoidCallback onOpenSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -144,38 +176,39 @@ class _LaunchHero extends StatelessWidget {
     final installed = controller.installedTarget;
     final account = controller.activeAccount;
 
-    String label = '获取版本';
+    final strings = AppStrings.resolve(controller.settings.language);
+    String label = strings.loadingVersions;
     IconData icon = Icons.arrow_forward_rounded;
     VoidCallback? onPressed;
     bool showArrow = false;
     if (target == null) {
       if (controller.versionsLoading) {
-        label = '正在获取版本…';
+        label = strings.loadingVersions;
         icon = Icons.sync;
       } else {
-        label = '重试获取版本';
+        label = strings.retryVersion;
         icon = Icons.refresh;
         onPressed = () => controller.refreshVersions();
       }
     } else if (controller.busy) {
-      label = '正在安装…';
+      label = strings.installing;
       icon = Icons.sync;
     } else if (controller.launching) {
-      label = '正在启动…';
+      label = strings.launching;
       icon = Icons.sync;
     } else if (controller.isRunningTarget) {
-      label = '游戏运行中';
+      label = strings.runningLabel;
       icon = Icons.check_circle;
     } else if (controller.hasRunningGame) {
-      label = '已有游戏在运行';
+      label = strings.anotherRunning;
       icon = Icons.hourglass_bottom;
     } else if (installed != null) {
-      label = '启动游戏';
+      label = strings.playGame;
       icon = Icons.play_arrow_rounded;
       onPressed = () => launchWithFeedback(context, controller);
       showArrow = true;
     } else {
-      label = '安装游戏';
+      label = strings.installGame;
       icon = Icons.download_rounded;
       onPressed = () => installTargetWithFeedback(context, controller);
       showArrow = true;
@@ -210,8 +243,10 @@ class _LaunchHero extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       target == null
-                          ? '尚未选择版本'
-                          : (target.isRelease ? '正式版 · Java 版' : '快照 · Java 版'),
+                          ? strings.notSelectedVersion
+                          : (target.isRelease
+                                ? strings.releaseLabel
+                                : strings.snapshotLabel),
                       style: text.bodyMedium?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
@@ -229,7 +264,9 @@ class _LaunchHero extends StatelessWidget {
               if (target != null)
                 _Meta(
                   icon: Icons.storage_outlined,
-                  text: installed != null ? '已安装' : '尚未安装',
+                  text: installed != null
+                      ? strings.installedTag
+                      : strings.notInstalledTag,
                 ),
               if (installed != null)
                 _Meta(
@@ -239,7 +276,9 @@ class _LaunchHero extends StatelessWidget {
               if (installed?.lastPlayedAt != null)
                 _Meta(
                   icon: Icons.schedule_outlined,
-                  text: '上次启动 ${formatRelative(installed?.lastPlayedAt)}',
+                  text: strings.lastPlayed(
+                    formatRelative(installed?.lastPlayedAt),
+                  ),
                 ),
             ],
           ),
@@ -258,7 +297,7 @@ class _LaunchHero extends StatelessWidget {
                   key: const ValueKey('home-version-dropdown'),
                   onPressed: () => chooseTargetVersion(context, controller),
                   icon: const Icon(Icons.arrow_drop_down_rounded, size: 24),
-                  tooltip: '选择版本',
+                  tooltip: strings.selectVersionTip,
                 ),
               const Spacer(),
             ],
@@ -267,7 +306,7 @@ class _LaunchHero extends StatelessWidget {
             const SizedBox(height: 14),
             _InfoLine(
               icon: Icons.person_add_outlined,
-              text: '尚未添加账户，启动时会引导创建一个离线账户。',
+              text: strings.selectAccountFirst,
             ),
           ],
           if (installed != null &&
@@ -276,9 +315,9 @@ class _LaunchHero extends StatelessWidget {
             const SizedBox(height: 14),
             _InfoLine(
               icon: Icons.warning_amber_outlined,
-              text: '未检测到 Java ${installed.javaMajor}，启动前需要配置运行时。',
-              actionLabel: '配置 Java',
-              onAction: () => onNavigate(4),
+              text: strings.javaMissingHint,
+              actionLabel: strings.configureJava,
+              onAction: onOpenSettings,
             ),
           ],
           if (showProgress) ...[
@@ -304,7 +343,7 @@ class _LaunchHero extends StatelessWidget {
                 onPressed: controller.hasRunningGame
                     ? null
                     : () => installTargetWithFeedback(context, controller),
-                child: const Text('重试安装'),
+                child: Text(strings.retryInstall),
               ),
           ],
         ],
@@ -380,16 +419,17 @@ class _PlayerProfileRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final account = controller.activeAccount;
+    final strings = AppStrings.resolve(controller.settings.language);
     if (account == null) {
       return Card.filled(
         child: ListTile(
           leading: const Icon(Icons.person_add_outlined, size: 32),
-          title: const Text('还没有账户'),
-          subtitle: const Text('添加账户后，这里会显示 Minecraft 角色皮肤与账户信息。'),
+          title: Text(strings.noAccount),
+          subtitle: Text(strings.noAccountBody),
           trailing: TextButton.icon(
-            onPressed: () => onNavigate(3),
+            onPressed: () => onNavigate(4),
             icon: const Icon(Icons.chevron_right, size: 20),
-            label: const Text('前往账户'),
+            label: Text(strings.accounts),
           ),
         ),
       );
@@ -430,6 +470,7 @@ class _EnvironmentCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
+    final strings = AppStrings.resolve(controller.settings.language);
     final java = controller.preferredJava;
     return Card.outlined(
       child: Column(
@@ -449,22 +490,21 @@ class _EnvironmentCard extends StatelessWidget {
             title: Text(
               java != null
                   ? 'Java ${java.major}'
-                  : controller.javaDetecting &&
-                        controller.javaRuntimes.isEmpty
-                  ? '正在检测 Java…'
-                  : '未检测到 Java',
+                  : controller.javaDetecting && controller.javaRuntimes.isEmpty
+                  ? strings.javaDetecting
+                  : strings.javaNotFound,
               style: text.titleLarge?.copyWith(color: scheme.onSurface),
             ),
             subtitle: Text(
               java != null
                   ? '${java.source} · ${java.version}'
-                  : '需要为游戏版本配置运行时',
+                  : strings.javaMissingSubtitle,
               style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
             ),
             trailing: TextButton.icon(
               onPressed: () => onNavigate(4),
               icon: const Icon(Icons.chevron_right, size: 20),
-              label: const Text('管理 Java'),
+              label: Text(strings.manageJava),
             ),
           ),
           const Divider(height: 1),
@@ -475,14 +515,14 @@ class _EnvironmentCard extends StatelessWidget {
               color: scheme.onSurfaceVariant,
             ),
             title: Text(
-              '${controller.settings.memoryMb} MB 内存',
+              '${controller.settings.memoryMb} MB · ${strings.memoryTitle}',
               style: text.titleLarge?.copyWith(color: scheme.onSurface),
             ),
-            subtitle: const Text('JVM 最大堆 · 可在设置中调整'),
+            subtitle: Text(strings.memorySubtitle),
             trailing: TextButton.icon(
               onPressed: () => onNavigate(4),
               icon: const Icon(Icons.chevron_right, size: 20),
-              label: const Text('设置'),
+              label: Text(strings.settings),
             ),
           ),
           const Divider(height: 1),
@@ -493,7 +533,7 @@ class _EnvironmentCard extends StatelessWidget {
               color: scheme.onSurfaceVariant,
             ),
             title: Text(
-              '游戏目录',
+              strings.gameDirectory,
               style: text.titleLarge?.copyWith(color: scheme.onSurface),
             ),
             subtitle: Text(
@@ -505,7 +545,7 @@ class _EnvironmentCard extends StatelessWidget {
             trailing: TextButton.icon(
               onPressed: () => onNavigate(4),
               icon: const Icon(Icons.chevron_right, size: 20),
-              label: const Text('设置'),
+              label: Text(strings.settings),
             ),
           ),
         ],
@@ -521,6 +561,14 @@ class _EmptyLibrary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppStrings.resolve(
+      context
+              .findAncestorWidgetOfExactType<HomePage>()
+              ?.controller
+              .settings
+              .language ??
+          AppLanguage.system,
+    );
     return PaddedCard(
       filled: true,
       padding: const EdgeInsets.all(28),
@@ -530,13 +578,13 @@ class _EmptyLibrary extends StatelessWidget {
           const MinecraftWordmark(height: 44),
           const SizedBox(height: 18),
           Text(
-            '还没有安装游戏',
+            strings.noInstalled,
             style: Theme.of(context).textTheme.headlineSmall
                 ?.copyWith(color: Theme.of(context).colorScheme.onSurface),
           ),
           const SizedBox(height: 6),
           Text(
-            '选择一个 Minecraft Java 版版本开始安装。Dopllon 会写入自己的隔离目录，不会触碰你已有的存档或模组。',
+            strings.noInstalledSubtitle,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
@@ -545,7 +593,7 @@ class _EmptyLibrary extends StatelessWidget {
           FilledButton.icon(
             onPressed: () => onNavigate(1),
             icon: const Icon(Icons.download_rounded, size: 20),
-            label: const Text('查看游戏库'),
+            label: Text(strings.playNow),
           ),
         ],
       ),

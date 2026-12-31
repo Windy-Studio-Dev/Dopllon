@@ -1,0 +1,488 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+// Copyright (C) 2026 Windy Studio contributors
+
+import 'dart:io';
+
+import '../models/models.dart';
+
+/// Lightweight two-language localization. English is the default; Chinese is
+/// selected when the setting is `zh` or `system` on a Chinese platform.
+class AppStrings {
+  const AppStrings._(this.language);
+
+  final String language;
+
+  static AppStrings forPreference(
+    AppLanguage preference, {
+    String? platformLanguage,
+    String? platformLocale,
+  }) {
+    switch (preference) {
+      case AppLanguage.en:
+        return const AppStrings._('en');
+      case AppLanguage.zh:
+        return const AppStrings._('zh');
+      case AppLanguage.system:
+        final lang = (platformLanguage ?? platformLocale ?? '').toLowerCase();
+        return lang.startsWith('zh')
+            ? const AppStrings._('zh')
+            : const AppStrings._('en');
+    }
+  }
+
+  static AppStrings resolve(AppLanguage preference) {
+    final lang = Platform.localeName.replaceAll('_', '-').toLowerCase();
+    return AppStrings.forPreference(preference, platformLocale: lang);
+  }
+
+  bool get isZh => language == 'zh';
+
+  String _pick(String en, String zh) => isZh ? zh : en;
+
+  // Navigation and shell.
+  String get overview => _pick('Overview', '概览');
+  String get overviewSubtitle => _pick(
+    'A calm view of your launcher: account, versions, Java and downloads.',
+    '一眼看清账户、版本、Java 与下载设置。',
+  );
+  String get overviewAddAccountHint => _pick(
+    'Add an account or sign in with Microsoft',
+    '添加账户或使用 Microsoft 一键登录',
+  );
+  String get overviewNotDetected => _pick('Not detected', '未检测到');
+  String get overviewJavaHint =>
+      _pick('Pick a Java in settings', '在设置中指定 Java');
+  String get overviewOfficial => _pick('Official', '官方源');
+  String get overviewMirror => _pick('BMCLAPI mirror', 'BMCLAPI 镜像');
+  String get overviewParallelSuffix => _pick(' parallel downloads', ' 并发下载');
+  String get overviewQuickActions => _pick('Quick actions', '快捷操作');
+  String get overviewWelcomeBack => _pick('ready to play', '准备就绪');
+  String get overviewStart => _pick('Go to launch page', '进入启动页');
+  String get overviewDirectories =>
+      _pick('Directories & download source', '目录与下载源');
+  String get overviewSafeTitle => _pick('Your files stay safe', '文件安全与进程独立');
+  String get overviewSafeBody => _pick(
+    'Dopllon only adds new files and never overwrites existing ones. The game runs in an independent process: closing the launcher never closes your game.',
+    'Dopllon 只新增文件，绝不覆盖已有文件。游戏运行在独立进程中：关闭启动器不会结束游戏。',
+  );
+  String get home => _pick('Play', '开始游戏');
+  String get library => _pick('Library', '游戏库');
+  String get mods => _pick('Mods', '模组');
+  String get accounts => _pick('Accounts', '账户');
+  String get settings => _pick('Settings', '设置');
+  String get installNewVersion => _pick('Install new version', '安装新版本');
+  String get themeToggleTip => _pick('Toggle light / dark', '切换浅色 / 深色');
+  String get aboutTip => _pick('About', '关于');
+  String get minimizeTip => _pick('Minimize', '最小化');
+  String get maximizeTip => _pick('Maximize', '最大化');
+  String get closeTip => _pick('Close', '关闭');
+
+  // Home dynamic strings.
+  String get memoryTitle => _pick('Memory', '内存');
+  String get greetingNoAccount =>
+      _pick('Pick a version, install, and start playing.', '选择版本、安装，然后开始游戏。');
+  String greetingReady(String name, String id) =>
+      _pick('$name, Minecraft $id is ready.', '$name，Minecraft $id 已准备就绪。');
+  String greetingTarget(String name, String id) =>
+      _pick('$name, target is Minecraft $id.', '$name，当前目标为 Minecraft $id。');
+  String greetingLoading(String name) =>
+      _pick('$name, loading versions…', '$name，正在获取版本信息…');
+  String runningProcess(int pid) =>
+      _pick('PID $pid · independent process', 'PID $pid · 独立进程');
+  String get refreshRunningTip => _pick('Re-check running state', '重新检测运行状态');
+  String get notSelectedVersion => _pick('No version selected', '尚未选择版本');
+  String get releaseLabel => _pick('Release · Java Edition', '正式版 · Java 版');
+  String get snapshotLabel => _pick('Snapshot · Java Edition', '快照 · Java 版');
+  String lastPlayed(String when) => _pick('Last played $when', '上次启动 $when');
+  String get javaRuntimeTitle => _pick('Java runtime', 'Java 环境');
+  String get javaRuntimeSubtitle => _pick(
+    'Only reads paths and runs java -version; never downloads or modifies Java.',
+    '只读取路径并运行 java -version，不下载、不修改 Java 安装',
+  );
+  String get javaDetecting => _pick('Detecting Java…', '正在检测 Java…');
+  String get javaNotFound => _pick('Java not detected', '未检测到 Java');
+  String javaRuntimeDetail(String source, String version) =>
+      _pick('$source · $version', '$source · $version');
+  String get javaMissingSubtitle =>
+      _pick('A runtime is required for this version', '需要为游戏版本配置运行时');
+
+  // Home.
+  String get launchHeroSubtitle =>
+      _pick('Vanilla Java Edition · installed and ready', '原版 Java 版 · 安装即可开玩');
+  String get playGame => _pick('Play', '启动游戏');
+  String get installGame => _pick('Install', '安装游戏');
+  String get retryVersion => _pick('Retry', '重试获取版本');
+  String get loadingVersions => _pick('Loading versions…', '正在获取版本…');
+  String get installing => _pick('Installing…', '正在安装…');
+  String get launching => _pick('Launching…', '正在启动…');
+  String get runningLabel => _pick('Running', '游戏运行中');
+  String get anotherRunning => _pick('Another game is running', '已有游戏在运行');
+  String get retryInstall => _pick('Retry install', '重试安装');
+  String get selectVersionTip => _pick('Select version', '选择版本');
+  String get installedTag => _pick('Installed', '已安装');
+  String get notInstalledTag => _pick('Not installed', '尚未安装');
+  String get selectAccountFirst => _pick(
+    'Add an account first. Offline or Microsoft sign-in takes one click.',
+    '还没有添加账户，添加离线账户即可开始游玩。',
+  );
+  String get javaMissingHint =>
+      _pick('Java not detected for this version.', '未检测到可用于该版本的 Java。');
+  String get configureJava => _pick('Configure Java', '配置 Java');
+  String get playerProfile => _pick('Player profile', '玩家档案');
+  String get noAccount => _pick('No active account', '尚未添加账户');
+  String get noAccountBody => _pick(
+    'Offline or Microsoft account — one click to play.',
+    '离线账户或一键 Microsoft 登录，马上进入游戏。',
+  );
+  String get manage => _pick('Manage', '管理');
+  String get manageJava => _pick('Manage Java', '管理 Java');
+  String get memorySubtitle =>
+      _pick('JVM max heap · adjustable in settings', 'JVM 最大堆 · 可在设置中调整');
+  String get gameDirectory => _pick('Game directory', '游戏目录');
+  String get installedVersions => _pick('Installed versions', '已安装版本');
+  String get noInstalled => _pick('No version installed yet', '还没有安装游戏');
+  String get noInstalledSubtitle => _pick(
+    'Install vanilla Minecraft in one click. Your saves are kept isolated.',
+    '一键安装原版 Minecraft，存档与配置按版本隔离保存。',
+  );
+  String get playNow => _pick('Play now', '立即开玩');
+
+  // Library.
+  String libraryInstalledCount(int count) => _pick(
+    '$count versions installed · each with its own or shared game folder',
+    '已安装 $count 个版本 · 各自使用独立或共享的游戏目录',
+  );
+  String get libraryIsolationTitle =>
+      _pick('File protection & version isolation', '文件保护与版本隔离');
+  String get installMinecraft => _pick('Install Minecraft', '安装 Minecraft');
+  String installingMinecraft(String id) =>
+      _pick('Installing Minecraft $id…', '正在安装 Minecraft $id…');
+  String get librarySubtitle =>
+      _pick('Every instance keeps its own saves & mods', '每个版本都有独立的存档与配置');
+  String get libraryEmpty => _pick('Your library is empty', '游戏库还是空的');
+  String get libraryIsolationInfo => _pick(
+    'Version isolation: saves, configs and mods live under instances/<version>/. Libraries and assets are shared and verified. Installed files are never overwritten.',
+    '版本隔离：每个版本的存档、配置与模组放在 versions/<版本>/.minecraft/ 下；库和资源跨版本共享并始终校验。已有文件绝不覆盖。',
+  );
+
+  // Mods.
+  String get modsSubtitle => _pick(
+    'Planned for the next milestone: Modrinth search, loaders and dependency resolution.',
+    '下一个里程碑：Modrinth 搜索、加载器版本与依赖解析。',
+  );
+  String get modsRoadmapTitle => _pick('First Mod milestone', '首个 Mod 里程碑');
+  String get modsRoadmapSubtitle => _pick(
+    'We finish a verifiable minimal loop first and never fake features that do not work.',
+    '先做出可验证的最小闭环，不假装已经能用。',
+  );
+  String get modsSearchTitle =>
+      _pick('Modrinth search & one-click install', 'Modrinth 搜索与一键安装');
+  String get modsSearchBody => _pick(
+    'Filter by game version, loader and category; verify SHA-1 and install new files into the instance mods folder.',
+    '按游戏版本、加载器与分类筛选项目；SHA-1 校验后把新文件安装到实例的 mods 目录。',
+  );
+  String get modsLoaderTitle =>
+      _pick('Fabric / NeoForge versions', 'Fabric / NeoForge 版本');
+  String get modsLoaderBody => _pick(
+    'Start with one loader and expand to inherited version merging. Existing vanilla jars are never touched.',
+    '先支持一种加载器，再扩展版本继承解析。安装同样只新增文件，不触碰原版核心 jar。',
+  );
+  String get modsDepsTitle =>
+      _pick('Dependencies & conflict notices', '依赖解析与冲突提示');
+  String get modsDepsBody => _pick(
+    'Missing dependencies and version conflicts are listed for you to confirm; nothing is silently installed or removed.',
+    '列出缺失依赖与版本冲突，由用户确认安装；不静默安装，也不删除已有模组。',
+  );
+  String get modsSafetyTitle => _pick('Add-only, never overwrite', '只新增、不覆盖');
+  String get modsSafetyBody => _pick(
+    'The mods folder uses the same publish policy: an existing file with different content stops the install; configs are never rewritten.',
+    'mods 目录沿用同一套发布策略：遇到同名但内容不同的文件就停止；不修改配置文件。',
+  );
+  String get modsWhyTitle =>
+      _pick('Why the page only shows plans now', '为什么现在只展示规划');
+  String get modsWhyBody => _pick(
+    'Vanilla install, no-overwrite publishing, detached processes and Java detection are the foundation. Without those constraints, mod installation would just be a tool that silently breaks your game folder.',
+    '原版安装、无覆盖写入、独立进程和 Java 检测是模组功能的地基。没有这些约束，模组安装只会把启动器变成另一个会悄悄改坏游戏目录的工具。',
+  );
+
+  // Accounts.
+  String get accountsSubtitle =>
+      _pick('Microsoft, skin sites and offline profiles', 'Microsoft、皮肤站与离线账户');
+  String get addAccount => _pick('Add account', '添加账户');
+  String get activeAccount => _pick('Current account', '当前账户');
+  String get allAccounts => _pick('All accounts', '全部账户');
+  String get accountsProvidersHint => _pick(
+    'Offline, one-click Microsoft browser login and Yggdrasil skin sites. Credentials stay only in the Windows Credential Manager.',
+    '离线、Microsoft 浏览器一键登录与 Yggdrasil 皮肤站；凭据只保存在 Windows 凭据管理器。',
+  );
+  String get noActiveAccountTitle => _pick('No active account yet', '还没有活动账户');
+  String get noActiveAccountBody => _pick(
+    'Add an offline profile or sign in with Microsoft (opens your browser).',
+    '添加离线账户，或点击 Microsoft 一键登录（自动打开浏览器）。',
+  );
+  String get offlineProviderTitle => _pick('Offline account', '离线账户');
+  String get offlineBadge => _pick('Local', '本地');
+  String get offlineProviderBody => _pick(
+    'Generates a UUID from the player name. No Mojang verification server needed; great for singleplayer, offline testing and LAN.',
+    '用玩家名在本地生成 UUID，不连接 Mojang 验证服务器。适合单人、离线测试与局域网联机。',
+  );
+  String get offlineProviderAction => _pick('Add offline account', '添加离线账户');
+  String get microsoftProviderTitle =>
+      _pick('Microsoft account', 'Microsoft 账户');
+  String get microsoftOneClickBadge => _pick('One click', '一键登录');
+  String get microsoftDeviceCodeBadge => _pick('Device code', '设备代码');
+  String get microsoftProviderBodyBrowser => _pick(
+    'Click sign in → Microsoft opens in your browser → you are done. No code to copy or paste.',
+    '点击登录后自动打开 Microsoft 页面，登录完成即回到启动器，无需复制或粘贴任何代码。',
+  );
+  String get microsoftProviderBodyDeviceCode => _pick(
+    'Shows a code to enter on microsoft.com/link. Access is exchanged for Xbox Live, XSTS and Minecraft tokens.',
+    '显示一次性代码，在浏览器中输入后完成授权的设备代码流程。',
+  );
+  String get microsoftSignInOneClick =>
+      _pick('Sign in with Microsoft', 'Microsoft 一键登录');
+  String get microsoftSignInDeviceCode =>
+      _pick('Sign in with device code', '设备代码登录');
+  String get skinSiteProviderTitle => _pick('Skin site account', '皮肤站账户');
+  String get skinSiteProviderBody => _pick(
+    'Uses a Yggdrasil-compatible skin site account. Tokens are stored in the OS credential store and authlib-injector is applied at launch.',
+    '使用支持 Yggdrasil 协议的皮肤站账户。凭据保存在系统凭据库，启动时自动注入 authlib-injector。',
+  );
+  String get skinSiteProviderAction => _pick('Sign in to skin site', '登录皮肤站');
+  String get allAccountsHint => _pick(
+    'One active account at a time; switching never changes any game file.',
+    '同一时间只使用一个活动账户；切换不会改动任何游戏文件。',
+  );
+  String get switchTo => _pick('Use', '切换');
+  String get removeAccountTitle => _pick('Remove account', '移除账户');
+  String removeAccountBody(String name) => _pick(
+    'Only removes the "$name" entry saved by Dopllon and its token in the credential store. It never touches game saves, configs or mods.',
+    '只会移除 Dopllon 保存的“$name”账户记录与系统凭据库中的令牌，不会修改任何游戏存档、配置或模组。',
+  );
+  String get removeAccountAction => _pick('Remove account', '移除账户');
+  String get accountSecurityTitle =>
+      _pick('Account data & credentials', '账户数据与凭据');
+  String get accountSecurityBody => _pick(
+    'Offline accounts store only the player name and local UUID. Microsoft/Yggdrasil tokens are kept in the Windows Credential Manager, never written to account JSON, logs or this repository.',
+    '离线账户只保存玩家名和本地 UUID。Microsoft 与皮肤站令牌保存在 Windows 凭据管理器，不写入账户 JSON、日志或仓库。',
+  );
+  String get offlineAdded =>
+      _pick('Offline account added and set as active.', '离线账户已添加并设为当前账户。');
+  String get microsoftSignedIn => _pick(
+    'Signed in with Microsoft and set as active.',
+    'Microsoft 账户已登录并设为当前账户。',
+  );
+  String get skinSiteSignedIn => _pick(
+    'Skin site account signed in and set as active.',
+    '皮肤站账户已登录并设为当前账户。',
+  );
+  String switchedAccount(String name) =>
+      _pick('Switched to $name.', '已切换到 $name。');
+  String removedAccount(String name) => _pick('Removed $name.', '已移除 $name。');
+  String get microsoftSignIn => _pick('Sign in with Microsoft', 'Microsoft 登录');
+  String get microsoftSignInSubtitle => _pick(
+    'Opens your browser. One click, no codes to copy.',
+    '浏览器一键登录，无需手动复制代码。',
+  );
+  String get offlineSignIn => _pick('Offline account', '离线账户');
+  String get skinSiteSignIn => _pick('Skin site (Yggdrasil)', '皮肤站账户');
+  String get verifyBrushless => _pick('One-click browser login', '浏览器一键登录');
+  // Settings sections.
+  String get settingsTitle => _pick('Settings', '设置');
+  String get settingsSubtitle => _pick(
+    'Java, sources & folders, isolation, performance, appearance and data',
+    'Java、下载源与目录、版本隔离、性能、外观与数据位置',
+  );
+  String settingsStoredAt(String path) =>
+      _pick('Settings live in: $path', '设置保存在启动器数据目录：$path');
+  String get javaSection => _pick('Java', 'Java');
+  String get gameSection => _pick('Game', '游戏');
+  String get downloadsSection => _pick('Downloads', '下载');
+  String get generalSection => _pick('General', '通用');
+  String get appearanceSection => _pick('Appearance', '外观');
+  String get aboutSection => _pick('About', '关于');
+  String get performanceSection => _pick('Performance', '性能');
+  String get languageSection => _pick('Language', '语言');
+  String get languageHint =>
+      _pick('Applied immediately. English is default.', '立即生效，默认英文。');
+  String get gameMemorySubtitle => _pick(
+    'JVM max heap passed to Java; never writes game options.txt.',
+    '只作为 JVM 最大堆传给 Java，不会写入游戏 options.txt',
+  );
+  String get gameMoreInPerformance => _pick(
+    'GC, window size, OpenGL, confirm and notifications are in Performance.',
+    '垃圾回收器、窗口尺寸、OpenGL、启动确认与退出提醒都在“性能”分区。',
+  );
+  String get versionWord => _pick('version', '版本');
+  String get downloadSourceTitle => _pick('Download source', '下载源');
+  String get downloadSourceSubtitle => _pick(
+    'Only changes which server files are fetched from; every file is still verified by SHA-1 from Mojang metadata.',
+    '下载源只改变文件从哪台服务器获取，所有文件仍按 Mojang 元数据中的 SHA-1 校验',
+  );
+  String get downloadSourceOfficial =>
+      _pick('Official (Mojang)', '官方源（Mojang）');
+  String get downloadSourceMirror => _pick('BMCLAPI mirror', 'BMCLAPI 镜像');
+  String get downloadSourceOfficialBody => _pick(
+    'Uses Mojang official services for manifest, libraries, client and assets.',
+    '默认使用 Mojang 官方服务。版本清单、库文件、客户端与资源文件都会从官方地址获取。',
+  );
+  String get downloadSourceMirrorBody => _pick(
+    'Uses the BMCLAPI community mirror (third-party) for manifests and files, still verified by official SHA-1.',
+    '使用 BMCLAPI 社区镜像（第三方）加速。版本元数据仍与官方 SHA-1 校验；镜像不可用时可在上方切回官方源。',
+  );
+  String get gameDownloadDirectory => _pick('Game download folder', '游戏下载目录');
+  String get gameDownloadDirectorySubtitle => _pick(
+    'Future installs use this folder; installed instances stay where they are, never moved or overwritten.',
+    '后续安装使用此目录；已安装的实例保留它们原来的位置，不会被移动或覆盖',
+  );
+  String get gameDownloadDirectoryHint => _pick(
+    'The folder must be writable; the launcher only publishes new files inside it.',
+    '下载目录必须可写；启动器只会在这个目录中发布新文件。',
+  );
+  String get isolationNewInstalls =>
+      _pick('Version isolation (new installs)', '版本隔离（新安装）');
+  String get isolationNewInstallsBody => _pick(
+    'Each new install gets its own versions/<id>/.minecraft folder for saves, config, resource packs and mods. Libraries and assets stay shared; existing instances keep their layout.',
+    '为每个新安装版本创建 versions/<版本>/.minecraft 目录，保存独立的存档、配置、资源包与模组。库和资源仍共享；已安装实例保持原样。',
+  );
+  String isolationExampleOn(String example) => _pick(
+    'When on, a new instance game folder: $example',
+    '开启时，新实例的游戏目录将是：$example',
+  );
+  String isolationExampleOff(String root) => _pick(
+    'When off, the game folder is the shared root: $root',
+    '关闭时，新实例的游戏目录就是共享根目录：$root（多个版本共享存档与模组）',
+  );
+  String directoryChangedTo(String path) =>
+      _pick('Future installs will use: $path', '后续安装将使用新目录：$path');
+  String get defaultDirectoryRestored =>
+      _pick('Restored the default download folder.', '已恢复默认下载目录。');
+  String sourceRefreshFailed(String error) => _pick(
+    'Saved the source, but refreshing versions failed: $error',
+    '已保存下载源，但刷新版本列表失败：$error',
+  );
+  String get dataLocationTitle => _pick('Data location', '数据位置');
+  String get dataLocationSubtitle => _pick(
+    'Launcher state, cache, logs and game folders are managed separately.',
+    '启动器状态、缓存、日志与游戏目录分开管理；游戏实例是一个独立目录',
+  );
+  String get launcherDataDir => _pick('Launcher data folder', '启动器数据目录');
+  String get currentDownloadDir => _pick('Current download folder', '当前下载目录');
+  String get launcherVersion => _pick('Launcher version', '启动器版本');
+  String get fileProtectionTitle =>
+      _pick('File protection & detached process', '文件保护与独立进程');
+  String get fileProtectionBody => _pick(
+    'Installs only create missing files; a different existing file stops the install and is never overwritten. The game runs as an independent process: closing or crashing the launcher does not end it. All state, cache and logs stay in the launcher data folder.',
+    '安装只创建缺失的新文件，遇到内容不同的已有文件会停止并报告，绝不覆盖。游戏由独立进程启动，关闭或崩溃退出启动器不会结束游戏；所有状态、缓存和日志都在启动器数据目录。',
+  );
+  String get appearanceSubtitle => _pick(
+    'Material 3 theme applies instantly and is saved to the launcher data folder.',
+    'Material 3 主题会立即生效，并保存在启动器数据目录',
+  );
+  String get themeSystem => _pick('System', '跟随系统');
+  String get themeLight => _pick('Light', '浅色');
+  String get themeDark => _pick('Dark', '深色');
+  String get performanceJvmTitle => _pick('JVM performance', 'JVM 性能');
+  String get performanceJvmSubtitle => _pick(
+    'Garbage collector, huge pages and launch behavior; applied on next launch.',
+    '垃圾回收器、大页内存与启动行为；下次启动生效。',
+  );
+  String get fullscreenOnLabel =>
+      _pick('Fullscreen on (tap to reset)', '已设为全屏启动（点击重置）');
+  String get fullscreenOffLabel => _pick('Start in fullscreen', '全屏启动');
+  String get glClearLauncherHint => _pick(
+    'Advanced only. Leave empty for the default OpenGL clear behavior.',
+    '仅高级用户：留空使用默认 OpenGL 清除方式。',
+  );
+  String get performanceDownloadTitle => _pick('Download performance', '下载性能');
+  String get performanceDownloadSubtitle => _pick(
+    'Concurrency applies to the next batch; retries apply per file.',
+    '并发数用于下一批文件；重试次数对每个文件生效。',
+  );
+
+  // Settings: performance.
+  String get memoryPerformance =>
+      _pick('Game memory (JVM max heap)', '游戏内存（JVM 最大堆）');
+  String get memoryRangeHint => _pick(
+    '512 MB – 65536 MB · higher uses more RAM',
+    '512 – 65536 MB · 越大占用越多内存',
+  );
+  String get gcLabel => _pick('Garbage collector', '垃圾回收器');
+  String get gcSubtitle =>
+      _pick('Passed to the JVM on the next launch', '下次启动时传入 JVM');
+  String get hugePagesLabel => _pick('Large pages (experimental)', '大页内存（实验性）');
+  String get fullscreenLabel => _pick('Start in fullscreen', '全屏启动');
+  String get confirmLaunchLabel => _pick('Confirm before launching', '启动前询问');
+  String get notifyExitLabel => _pick('Notify when game exits', '游戏退出时提醒');
+  String get downloadConcurrency => _pick('Parallel downloads', '并行下载数');
+  String get downloadConcurrencyHint => _pick(
+    'Read live for the next batch (1–32). Lower values are gentler on slow networks.',
+    '实时生效（1–32）；网络慢时调低更稳',
+  );
+  String get downloadRetries => _pick('Retries per file', '每文件重试次数');
+  String get downloadRetriesHint =>
+      _pick('Extra attempts after transient failures (0–8)', '失败后额外重试次数（0–8）');
+  String get windowSizeLabel => _pick('Window size', '窗口尺寸');
+  String get windowSizeHint => _pick(
+    'e.g. 1280 × 720, leave empty for defaults',
+    '例如 1280 × 720，留空使用默认',
+  );
+  String get glClearLauncherLabel =>
+      _pick('OpenGL clear launcher (advanced)', 'OpenGL Clear 启动器（高级）');
+  String get applyButton => _pick('Apply', '应用');
+  String get resetButton => _pick('Reset', '重置');
+
+  // Settings: language.
+  String get languageLabel => _pick('Interface language', '界面语言');
+  String get languageSystem => _pick('System', '跟随系统');
+  String get languageEnglish => _pick('English', 'English');
+  String get languageChinese => _pick('简体中文', '简体中文');
+
+  // Settings: Microsoft.
+  String get microsoftClientIdLabel =>
+      _pick('Microsoft OAuth client ID', 'Microsoft 应用 ID');
+  String get microsoftClientIdHint => _pick(
+    'Optional. The built-in public client is used by default (like HMCL / PCL2). Fill this only if you registered your own Azure app.',
+    '可选。默认使用内置公共客户端（与 HMCL / PCL2 相同的做法），仅在你自行注册 Azure 应用时填写。',
+  );
+  String get loginModeLabel =>
+      _pick('Microsoft sign-in method', 'Microsoft 登录方式');
+  String get loginModeBrowser => _pick('Browser (one click)', '浏览器一键登录');
+  String get loginModeDeviceCode => _pick('Device code', '设备代码');
+
+  // Dialogs.
+  String get cancel => _pick('Cancel', '取消');
+  String get close => _pick('Close', '关闭');
+  String get save => _pick('Save', '保存');
+  String get confirm => _pick('Confirm', '确认');
+  String get chooseDirectory => _pick('Choose directory', '选择目录');
+  String get directoryPickerTitle => _pick('Choose a folder', '选择目录');
+  String get openFolder => _pick('Open folder', '打开文件夹');
+  String get pickFolder => _pick('Pick…', '选择…');
+  String get restoreDefault => _pick('Restore default', '恢复默认');
+  String get inherited => _pick('Inherited from global setting', '跟随全局设置');
+  String get instanceCustomDirMismatchHint => _pick(
+    'A custom directory overrides the isolation layout for this instance. Existing files are not moved.',
+    '自定义目录优先于此实例的隔离布局。已有存档和文件不会被移动。',
+  );
+  String get instanceSettings => _pick('Instance settings', '实例设置');
+  String get instanceSettingsSubtitle =>
+      _pick('Overrides apply to this instance only.', '以下选项仅影响这个版本。');
+  String get instanceMemory => _pick('Memory override (MB)', '内存覆盖（MB）');
+  String get instanceJava => _pick('Java override', '指定 Java');
+  String get instanceGameDir => _pick('Game directory override', '覆盖游戏目录');
+  String get instanceIsolated => _pick('Version isolation', '版本隔离');
+  String get instanceIsolatedBody => _pick(
+    'on: saves/mods in this instance folder · off: shared root',
+    '开启：存档与 mod 放在独立实例目录；关闭：与游戏根目录共享',
+  );
+  String get applyInstance => _pick('Save instance settings', '保存实例设置');
+
+  // Misc.
+  String get bytesUnit => _pick('B', 'B');
+  String get loading => _pick('Loading…', '正在加载…');
+  String get errorTitle => _pick('Something went wrong', '出了点问题');
+  String get retry => _pick('Retry', '重试');
+  String get unknownError =>
+      _pick('Unexpected error. See logs for details.', '发生未知错误，请查看日志。');
+}

@@ -16,8 +16,8 @@
 </p>
 
 Dopllon 目前聚焦 **Minecraft: Java Edition**：一键安装原版、实例启动、离线账户，并在
-当前里程碑接入 Microsoft 账户、皮肤站 / Yggdrasil 账户、下载源切换、游戏下载目录与
-版本隔离。项目本身不止于 Minecraft，游戏提供方与实例模型从第一天起就按“可扩展”设计。
+当前里程碑接入 Microsoft 浏览器一键登录、皮肤站 / Yggdrasil 账户、下载源切换、游戏下载目录、
+版本隔离、每实例设置与中英双语。项目本身不止于 Minecraft，游戏提供方与实例模型从第一天起就按“可扩展”设计。
 
 > **v0.1.0 是已经验证的地基基线。** 该版本打通了原版安装、离线账户、Java 检测、
 > 独立进程启动与两条硬约束（不覆盖已有文件、启动器退出不影响游戏进程）。当前里程碑
@@ -29,13 +29,13 @@ Dopllon 目前聚焦 **Minecraft: Java Edition**：一键安装原版、实例�
 标准 M3 组件、Material Icons 与字体层级；旧版固定深色分栏与自造图标已被取代。自定义
 仅保留在游戏身份与任务所需的克制范围内；规则见 [界面与设计](docs/design.md)。
 [docs/screenshots](docs/screenshots/) 的截图已由本轮的 Material 3 集成测试重新生成，
-包括首页、游戏库、账户、设置、下载设置和运行状态。
+包括概览（英文/中文）、开始游戏、游戏库、账户、设置、下载设置、性能设置和运行状态。
 
 ## 已经能做什么
 
 | 能力 | 状态 | 说明 |
 | --- | --- | --- |
-| 界面与主题 | ✅ 本轮已验证 | Material Design 3 主题、扩展导航轨、标准卡片/按钮/表单与 Material Icons；本轮集成测试通过，截图已更新。 |
+| 界面与主题 | ✅ 本轮已验证 | Material Design 3 主题、扩展导航轨、概览仪表盘、标准卡片/按钮/表单与 Material Icons；本轮集成测试通过，截图已更新。 |
 | Minecraft Java 原版安装 | ✅ 可用（v0.1 已验证） | 从版本清单选择正式版/快照，解析平台规则，下载客户端、库、资源索引与 5000+ 资源对象；支持旧格式 native jar 解压。官方源路径已在上一里程碑验证。 |
 | 离线账户 | ✅ 可用 | 3–16 位玩家名，本地生成 UUID v3（`OfflinePlayer:<name>`），可多账户切换。 |
 | 启动游戏 | ✅ 可用 | C++ 核心构建 JVM/游戏参数，校验 Java 主版本，独立进程启动，日志重定向到启动器数据目录。 |
@@ -44,11 +44,15 @@ Dopllon 目前聚焦 **Minecraft: Java Edition**：一键安装原版、实例�
 | 版本选择 | ✅ 可用 | 支持搜索 / 正式版 / 快照筛选；记住当前安装目标。 |
 | 文件保护 | ✅ 可用 | 无论官方源还是镜像，已有文件只做只读校验，不匹配就停止并报告；新文件先验证 SHA-1，再原子发布到目标位置。 |
 | 进程隔离 | ✅ 可用 | 启动器关闭或崩溃不结束游戏；重新打开后按持久化 PID 识别运行中的游戏，并阻止重复安装/启动。 |
-| Microsoft 账户 | 🚧 服务与 UI 完成，待真实登录验证 | OAuth 2.0 设备代码 → Xbox Live → XSTS → Minecraft 服务令牌链；访问令牌与刷新令牌只存 Windows Credential Manager，不写进状态 JSON。设备代码、Xbox/XSTS/Minecraft 交换、刷新与错误已用 Mock HTTP 单元测试覆盖（13 项）。需要 Microsoft Azure 公共客户端 ID（构建参数或登录对话框填写）；真实账号登录未验证。 |
+| Microsoft 账户 | 🚧 服务与 UI 完成，待真实登录验证 | 默认**浏览器一键登录**（OAuth 2.0 Authorization Code + PKCE，本地回环回调 `http://127.0.0.1:<port>/auth/callback`，类似 HMCL / PCL2）；失败或可在设置中选择设备代码回退。内置公开的 Minecraft 公共客户端 ID，也可用 `DOPLLON_MS_CLIENT_ID` 或设置覆盖。→ Xbox Live → XSTS → Minecraft 服务令牌链；令牌只存 Windows Credential Manager。回环、授权码交换、设备代码、Xbox/XSTS/Minecraft 交换与错误均用 Mock HTTP 单元测试覆盖。真实账号登录未验证。 |
 | 皮肤站 / Yggdrasil 账户 | 🚧 服务与 UI 完成，待真实站点验证 | 支持皮肤站 API Root 登录、保存 token、获取 authlib-injector（官方元数据 + SHA-256 校验）并在启动时注入。登录错误/缓存/启动参数已用单元测试覆盖。尚未用真实皮肤站账号做端到端验证。 |
 | 下载源 | ✅ 设置与路由已验证 | 设置中可切换 Mojang 官方源与 BMCLAPI 镜像；设置页集成测试与 URL 重写单元测试通过。所有文件仍必须通过 Mojang 元数据中的 SHA-1 与大小校验；真实使用 BMCLAPI 完成整套安装仍待验证。 |
 | 游戏下载目录 | ✅ 目录选择已验证 | 可用系统目录选择器选择后续安装的游戏根目录，只改变之后的安装位置，不移动已有实例；设置页集成测试与路径单元测试通过。更改目录后的全新安装仍待真实验证。 |
-| 版本隔离 | ✅ 布局与设置已验证 | 新安装默认把游戏目录放在 `<游戏根目录>/instances/<versionId>/`，隔离存档、配置与 mod；`libraries/`、`assets/` 与版本文件继续共享。旧 v0.1 记录保持在旧共享布局并已由集成测试实际启动验证；新隔离实例的完整下载/启动仍待真实验证。 |
+| 版本隔离 | ✅ 布局与设置已验证 | 新安装默认把游戏目录放在 `<游戏根目录>/versions/<versionId>/.minecraft/`（与 HMCL/PCL 的手动安装布局一致），隔离存档、配置与 mod；`libraries/`、`assets/` 与版本文件继续共享。旧 v0.1 记录保持原来的记录路径；新隔离实例的完整下载/启动仍待真实验证。 |
+| 每实例设置 | ✅ 本轮已验证 | 游戏库/开始页的实例行有设置按钮：每个实例可单独覆盖内存（512–65536 MB）、Java 运行时、工作目录（自定义游戏目录）和隔离方式；也可在文件管理器中打开实例目录。设置保存在 `installed.json` 的 `launchOptions` 中；修改不移动或删除已有存档。 |
+| 跨卷安装修复 | ✅ 本轮已验证 | 暂存文件改为在目标文件同目录创建/校验/发布，避免 Windows `MoveFileExW` 跨卷 17 错误；C++ 发布层对跨卷返回 `ERROR_NOT_SAME_DEVICE` 时回退为不覆盖的 `CopyFileW` 复制再删除源，工厂测试与 Dart 跨卷测试通过。 |
+| 性能与启动设置 | ✅ 本轮已验证 | 内存上限扩到 64 GB（滑块 + 数值输入）；GC（G1/ZGC/Serial）、大页内存、窗口宽高（`--width`/`--height`）、全屏（`--fullscreen`）、启动前确认、退出提醒；下载并发 1–32、每文件重试 0–8、登录方式（浏览器/设备码）立即生效；另有 `glClearLauncher` 高级项。 |
+| 中英双语 | ✅ 本轮已验证 | 完整英文/简体中文界面与语言切换（设置 → 外观），`system` 跟随平台：中文系统显示中文，其它语言默认英文；可在「设置 → 外观」切换为 English / 简体中文。集成测试捕获英文与中文界面。 |
 | Mod 安装 | 🚧 路线图 | 计划 Modrinth 搜索、Fabric/NeoForge 版本与依赖解析；复用无覆盖安装策略。 |
 
 状态说明：`✅ 本轮已验证` 表示本轮有自动化测试或集成测试证据；`🚧` 表示代码已落地但
@@ -96,15 +100,19 @@ Release 包位于 `build\windows\x64\runner\Release\`。
 `flutter build windows` 需要能调用 CMake/Ninja。可以把 Visual Studio 的 CMake 目录加入
 `PATH`，或在 “x64 Native Tools Command Prompt for VS 2022” 中执行。
 
-Microsoft 账户登录要求一个由使用者或发布者自行注册的 Azure 应用公共客户端 ID，并
-允许公共客户端流（设备代码登录）；仓库不内置真实 client ID。可在 Microsoft 登录
-对话框中填写，或在构建时注入：
+Microsoft 账户默认使用**浏览器一键登录**：点“Microsoft 一键登录”后，启动器在本机
+`127.0.0.1` 的随机端口开启一次性回环 HTTP 回调，用 Authorization Code + PKCE 打开
+系统浏览器；授权完成后自动换取 Xbox Live → XSTS → Minecraft 令牌并选中账户，无需
+复制或输入任何代码。这个做法与 HMCL / PCL2 等启动器一致。内置公开的 Minecraft
+公共客户端 ID（与 HMCL/PCL2 同款公开应用，不是密钥），开箱即可使用，**不需要**
+用户自行注册 Azure 应用。若浏览器无法打开或回环失败，可在登录失败提示或
+「设置 → 性能 → 登录方式」改用设备代码回退，也可以自行覆盖 client ID：
 
 ```powershell
 flutter build windows --release --dart-define=DOPLLON_MS_CLIENT_ID=<你的公共客户端 ID>
 ```
 
-缺少可用的 client ID 时，Dopllon 会明确提示需要先配置，而不是发起一个必然失败的登录。
+或在设置/设备代码对话框中填写。仍提示需要配置时，说明构建时未编译内置 ID 且没有覆盖。
 
 ### 数据放在哪里
 
@@ -112,7 +120,7 @@ Windows 的启动器数据目录默认在 `%APPDATA%\Dopllon\`：
 
 | 路径 | 内容 |
 | --- | --- |
-| `minecraft\` | 默认游戏根目录：共享的 `versions\`、`libraries\`、`assets\`；启用版本隔离的新安装还会在这里创建 `instances\<versionId>\`，存放该版本的存档、配置与 mod。不会使用或改动你已有的 `.minecraft`。 |
+| `minecraft\` | 回退的默认游戏根目录：共享的 `versions\`、`libraries\`、`assets\`；启用版本隔离的新安装还会在这里创建 `versions\<versionId>\.minecraft\`，存放该版本的存档、配置与 mod。不会使用或改动你已有的 `.minecraft`。Windows 下如果 exe 旁边的 `minecraft\` 目录可写，新安装会优先用该便携目录（HMCL/PCL 风格），否则回到 `%APPDATA%\Dopllon\minecraft\`。 |
 | `state\` | 设置、非敏感账户记录、实例列表与路径、运行中 PID、安装清单（`manifests\`）。不保存密码、访问令牌或刷新令牌。 |
 | `logs\` | 启动器启动的游戏日志（`game-<version>-<time>.log`）。 |
 | `cache\` / `tmp\` | 已校验的下载缓存和发布前临时文件；不属于游戏实例。 |
@@ -121,7 +129,15 @@ Windows 的启动器数据目录默认在 `%APPDATA%\Dopllon\`：
 设置页可把**后续安装**的游戏根目录改到其他位置；已有实例继续使用各自记录的游戏目录，
 不会被移动。无论游戏根目录在哪里，`state\`、`logs\`、`cache\`、`tmp\` 始终留在
 Dopllon 自己的数据目录中。v0.1 的旧记录没有新路径字段，继续解析到
-`minecraft\` 并使用该根目录下的共享游戏目录，不自动迁移。
+`minecraft\` 并使用该根目录下的共享游戏目录，不自动迁移。每个已安装实例还可以在
+实例设置中单独指定工作目录、内存、Java 与隔离方式。
+
+**跨卷安装修复**：暂存文件过去落在数据目录/缓存盘（常见为 C:），再通过
+`MoveFileExW` 重命名发布到另一块盘的 `gameDirectory`，Windows 会报 error 17
+（`ERROR_NOT_SAME_DEVICE`）。现在所有暂存都在**目标文件所在目录**内创建并在同卷
+原子发布；C++ 发布层另外保留跨卷回退（不覆盖的 `CopyFileW` 后删除源）。因此把
+`gameDirectory` 设为不同盘符（例如 `E:\Minecraft`，数据目录在 `C:\Users\...\AppData`）
+也能正常安装。
 
 Microsoft / 皮肤站凭据通过 `win32` FFI 保存在 Windows Credential Manager，不写入
 `state\*.json`、日志或仓库；其他桌面平台的安全凭据库尚未实现，会明确报错而不是退化为
@@ -160,11 +176,12 @@ flutter test
 离线 UUID 参考向量、当前 Mojang 版本清单解析、平台规则、启动参数、路径穿越拒绝、
 不覆盖发布、进程独立启动等。
 
-上一里程碑（v0.1.0）已记录的实际结果：C++ **457 checks / 0 failures**；两个 Dart
-测试文件合计 **13 项通过**；Windows UI 集成测试通过并真实启动游戏，导出 6 张截图；
-Windows Release 构建成功。完整命令、截图清单与尚未覆盖的部分见
-[验证记录](docs/verification.md)。这些结果不覆盖当前里程碑新增的账户、M3 界面、下载源、
-下载目录与版本隔离；新变化以路线图中的状态和后续验证证据为准。
+本轮实际结果：C++ **462 checks / 0 failures**（新增跨卷发布用例）；Dart/Flutter
+单元测试 **61 项全部通过**（`flutter test --concurrency=1`，包含回环 OAuth、语言与
+性能字段、每实例选项、跨卷发布等新增用例）；`flutter analyze` 无问题；Windows UI
+集成测试通过并真实启动游戏，导出 **11 张截图**（新增概览、中文界面、性能设置与每实例设置）。
+Windows Release 构建与详细命令见 [验证记录](docs/verification.md)。上一里程碑
+（v0.1.0）的 457 checks / 13 项 Dart 测试仍作为历史基线保留。
 
 一次真实的端到端冒烟（下载完整游戏并验证启动）可以使用开发者工具：
 
@@ -188,19 +205,21 @@ dart run tool/smoke_minecraft.dart --launch-only --java "$env:JAVA_HOME\bin\java
 - 还没有卸载、修复、实例迁移/复制、导入现有 `.minecraft`、自动更新和托盘。更改游戏
   下载目录只影响后续安装，不会移动或整理已有实例。
 - 皮肤上传/更换、披风管理、Mod 下载、服务器列表和世界管理尚未接入。
-- Microsoft 登录需要使用者或发布者提供自己的 Azure 公共客户端 ID（允许公共客户端流）；
-  皮肤站登录依赖具体 Yggdrasil 服务的可用性。服务、登录 UI 与 Windows Credential
-  Manager 凭据存储已实现并通过 Mock HTTP/凭据库单元测试，但还没有用真实 Microsoft
-  或皮肤站账号完成“登录 → 启动 → 进入服务器”的端到端验证。
-- 本轮已通过设置页集成测试验证下载源、下载目录选择与版本隔离控件的存在和交互入口；
-  BMCLAPI 整套安装、自定义目录的全新安装与隔离实例的实际启动仍待真实下载验证。
+- Microsoft 浏览器一键登录（loopback OAuth）与设备代码回退的服务、登录 UI、PKCE 本机
+  回调与 Windows Credential Manager 存储通过 Mock HTTP / 回环单元测试；**尚未用真实
+  Microsoft 账号完成“登录 → 启动 → 进入服务器”的端到端验证**。皮肤站登录依赖具体
+  Yggdrasil 服务的可用性，也尚未用真实账号做端到端验证。
+- 跨卷安装已由 C++ 测试与 Dart 跨卷发布测试验证（暂存与发布位于目标盘）；BMCLAPI
+  整套安装、全量自定义目录安装与隔离实例的完整下载/启动仍待真实大盘验证。
+- 每实例设置了内存、Java、工作目录与隔离方式；修改只影响下次启动，不移动或删除已有
+  存档，运行中的实例拒绝修改隔离。v0.1 与早期布局的旧记录保留它们的 `gameDir`，不会
+  自动迁移到新布局（`versions/<id>/.minecraft`）。
 - 角色皮肤预览的离线路径已经可用，离线账户显示默认 Steve；Microsoft 账户会按 UUID
   请求公开渲染并在失败时回退。皮肤站账户目前回退到默认 Steve，真实皮肤站皮肤渲染
   尚未实现。
-- 版本隔离只作用于启用该选项的新安装；v0.1 的旧记录继续使用 `minecraft\` 下的共享
-  游戏目录，不会自动迁移。
 - 还没有 Java 自动下载；请自行安装适配版本的 Java（或在设置中手动指定）。
-- 界面目前为中文；英文与其他语言尚未接入。
+- `glClearLauncher` 只是保存到设置的高级覆盖值，当前版本尚未把它映射到实际 OpenGL
+  clear 行为，界面中已标明“仅高级用户/留空默认”。
 - Windows 已完成实机验证；Linux/macOS 的平台工程和 C++ 核心中相应的 POSIX 代码已
   写出，但未在对应平台构建验证。Android/iOS 未在本次里程碑范围内。
 
@@ -233,8 +252,9 @@ THIRD_PARTY_NOTICES.md  第三方图标、字体、品牌素材与数据服务�
   SHA-1 校验、Java 检测、账户服务、凭据安全存储与用户提示。
 - **安装阶段**：从所选下载源取得元数据 → C++ 安装计划 → 客户端 / 库 / 资源索引
   （下载缓存 + SHA-1 校验）→ 资源对象（并发 12，带有限重试）→ 旧式 natives 解压 →
-  安装清单与实例状态。新安装默认把游戏目录隔离到 `<游戏根目录>/instances/<id>/`，
+  安装清单与实例状态。新安装默认把游戏目录隔离到 `<游戏根目录>/versions/<id>/.minecraft/`，
   共享的库、资源与版本文件仍留在游戏根目录；更改目录或隔离选项不迁移旧实例。
+  暂存文件在目标文件同目录创建，跨卷发布失败时由 C++ 回退为不覆盖复制。
 - **启动阶段**：按账户类型取得凭据（离线、Microsoft 或 Yggdrasil；皮肤站账户按需注入
   authlib-injector）→ 在 C++ 中解析同一份版本 JSON 并生成 argv → 校验 Java 主版本 →
   以该实例记录的游戏目录启动独立子进程 → 写入状态目录的 `running.json`，仅轮询 PID、
@@ -243,8 +263,14 @@ THIRD_PARTY_NOTICES.md  第三方图标、字体、品牌素材与数据服务�
   Mojang 协议。后续将抽离 `GameProvider` 接口，使其他游戏、其他加载器和 Mod 平台能
   复用实例、下载、Java 检测与进程保护的公共基础。
 - **界面**：按严格的 Material Design 3 重做，使用语义颜色角色、标准组件、Material
-  图标与 `TextTheme`；旧版深色三区与固定右侧档案栏已被取代。Minecraft 与 Java 使用
+  图标与 `TextTheme`；旧版深色三区与固定右侧档案栏已被取代。新增**概览仪表盘**
+  （账户/版本/Java/下载四张统计卡 + 快捷操作 + 安全提示）、每实例设置对话框与
+  「性能」设置分区；借鉴 HMCL / PCL2 的工程与交互（版本隔离布局、一键微软登录、
+  便携目录、性能选项），但视觉保持自己的 M3 设计语言。Minecraft 与 Java 使用
   正式品牌图形；角色档案从账户数据派生，离线账户明确显示默认皮肤，不做虚假承诺。
+- **双语**：`AppStrings` 轻量本地化覆盖英文/简体中文（无第三方 i18n 依赖），
+  `MaterialApp.locale` 随偏好立即切换（含 Material 内置文本）；`system` 跟随平台，
+  中文环境显示中文，其余默认英文。Minecraft 与 Java 使用正式品牌图形。
 
 ## 参与贡献
 
@@ -287,15 +313,42 @@ Dopllon is an open-source, cross-platform game launcher built with Flutter
 (Material 3) and a C++20 core, focused on Minecraft: Java Edition. The v0.1.0
 baseline covers vanilla installation, offline accounts, Java detection, detached
 launching, no-overwrite file handling, and per-instance state/cache/log
-locations. The current milestone adds a Material 3 interface rework, Microsoft
-device-code and skin-site/Yggdrasil sign-in services with UI, Mojang/BMCLAPI
-download-source selection, a configurable game root for future installs, and
-per-version game-directory isolation. Unit/mock tests and the Windows UI
-integration flow pass; real online sign-in and full BMCLAPI/isolated installs
-still need end-to-end checks. Microsoft sign-in requires an Azure public client
-ID with device-code flow enabled; tokens are stored in Windows Credential
-Manager through win32 FFI, never in plaintext state. Windows is the only
-verified desktop platform. Mod management remains on the roadmap. Licensed
-under LGPL-3.0-or-later.
+locations.
 
+The current milestone adds:
+
+- **Material 3 UI rework** with an Overview dashboard, Library instance rows
+  with a settings button, a per-instance settings dialog, and a dedicated
+  Performance settings section. Interaction and engineering patterns are
+  inspired by HMCL / PCL2 (version-isolated layout, one-click Microsoft login,
+  portable game folder, performance options) while the visual design stays
+  Dopllon's own Material 3 language.
+- **Cross-volume installation fixed**: staging files are created in the target
+  file's own directory and published atomically on the same volume; the C++
+  publisher also falls back to a no-overwrite `CopyFileW` when
+  `MoveFileExW` reports `ERROR_NOT_SAME_DEVICE` (error 17).
+- **One-click Microsoft browser sign-in**: OAuth 2.0 Authorization Code + PKCE
+  with a local `127.0.0.1` loopback callback (same class of flow as HMCL / PCL2)
+  using a built-in public Minecraft client ID. Device-code flow remains as a
+  fallback in Settings. Tokens stay in Windows Credential Manager via win32 FFI.
+  Automated mock/loopback tests pass; real-account end-to-end sign-in has not
+  been verified yet.
+- **Per-instance settings**: memory (512–65536 MB), Java runtime, working
+  directory and isolation mode can be overridden per installed instance; new
+  isolated installs use `<game root>/versions/<id>/.minecraft/`; existing
+  instances keep their recorded directories and are never moved.
+- **More performance settings**: GC choice (G1/ZGC/Serial), huge pages, game
+  window size, fullscreen, confirm-before-launch, notify-on-exit, download
+  concurrency 1–32 and per-file retries 0–8, login mode, plus an advanced
+  OpenGL clear placeholder.
+- **English / Simplified Chinese UI** with live language switching; `system`
+  follows the platform locale (Chinese platforms show Chinese, everything else
+  defaults to English).
+
+Verification this round: `flutter analyze` clean; 61 Dart/Flutter unit tests
+passing (`--concurrency=1`); C++ 462 checks / 0 failures; Windows integration
+flow passing with real launch and 11 screenshots (English, Chinese, per-instance settings). Real
+online sign-in, a full BMCLAPI install and a real cross-volume large install
+still need end-to-end checks. Windows is the only verified desktop platform.
+Mod management remains on the roadmap. Licensed under LGPL-3.0-or-later.
 </details>

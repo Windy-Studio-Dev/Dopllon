@@ -156,6 +156,95 @@ class MicrosoftAuthService {
       onStatus: onStatus,
     );
 
+    return _finishLogin(token: token, onStatus: onStatus);
+  }
+
+  /// Exchanges an authorization code obtained from the loopback browser flow
+  /// (see [MicrosoftLoopbackAuth]) for Microsoft + Minecraft tokens. The
+  /// redirect URI must be identical to the one sent to the authorization
+  /// endpoint. Then completes the same Xbox Live → XSTS → Minecraft chain as
+  /// [awaitLogin].
+  Future<AccountRecord> loginWithAuthorizationCode({
+    required String clientId,
+    required String code,
+    required String redirectUri,
+    String? codeVerifier,
+    bool Function()? isCancelled,
+    void Function(String status)? onStatus,
+  }) async {
+    final normalizedClientId = _requireClientId(clientId);
+    void checkCancelled() {
+      if (isCancelled?.call() ?? false) {
+        throw LauncherException('已取消 Microsoft 登录', code: 'auth_cancelled');
+      }
+    }
+
+    checkCancelled();
+    onStatus?.call('正在完成 Microsoft 登录…');
+    final response = await _send(
+      () => client.post(
+        Uri.parse('$loginBase/oauth2/v2.0/token'),
+        headers: _formHeaders,
+        body: <String, String>{
+          'grant_type': 'authorization_code',
+          'client_id': normalizedClientId,
+          'code': code,
+          'redirect_uri': redirectUri,
+          'scope': _loginScope,
+          if (codeVerifier != null && codeVerifier.isNotEmpty)
+            'code_verifier': codeVerifier,
+        },
+      ),
+    );
+    checkCancelled();
+    final json = _tryDecodeObject(response);
+    final error = _nonEmptyString(json?['error'])?.toLowerCase();
+    if (response.statusCode != 200 || error != null) {
+      if (error == 'invalid_grant') {
+        throw LauncherException(
+          'Microsoft 授权码已失效或被拒绝，请重新登录',
+          code: 'auth_expired',
+        );
+      }
+      if (error == 'access_denied' || error == 'authorization_declined') {
+        throw LauncherException(
+          '你已拒绝 Microsoft 账户授权，无法继续登录',
+          code: 'auth_declined',
+        );
+      }
+      if (error == 'invalid_client' || error == 'unauthorized_client') {
+        throw LauncherException(
+          'Microsoft 应用 ID 无效或未允许公共客户端流，请检查应用配置',
+          code: 'oauth_error',
+        );
+      }
+      if (response.statusCode >= 500) {
+        throw LauncherException(
+          'Microsoft 登录服务暂时不可用，请稍后重试',
+          code: 'network_error',
+        );
+      }
+      throw LauncherException(
+        'Microsoft 登录未完成（HTTP ${response.statusCode}），请重新发起登录',
+        code: error == null ? 'oauth_error' : 'invalid_response',
+      );
+    }
+    final accessToken = _nonEmptyString(json?['access_token']);
+    if (accessToken == null) {
+      throw _invalidResponse();
+    }
+    final token = _MicrosoftOAuthToken(
+      accessToken: accessToken,
+      refreshToken: _nonEmptyString(json?['refresh_token']) ?? '',
+      expiresAt: _expiryFromSeconds(_positiveIntValue(json?['expires_in'])),
+    );
+    return _finishLogin(token: token, onStatus: onStatus);
+  }
+
+  Future<AccountRecord> _finishLogin({
+    required _MicrosoftOAuthToken token,
+    void Function(String status)? onStatus,
+  }) async {
     onStatus?.call(_verifyingXboxStatus);
     final xbox = await _authenticateXbox(token.accessToken);
     final minecraft = await _loginToMinecraft(xbox);

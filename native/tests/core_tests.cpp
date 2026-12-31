@@ -19,6 +19,12 @@
 #include <thread>
 #include <vector>
 
+#if defined(_WIN32)
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#endif
+
 using Json = nlohmann::json;
 
 namespace {
@@ -478,6 +484,81 @@ void testPublishNewFile() {
         "existing destination content is not modified");
   check(std::filesystem::exists(second),
         "a refused publish leaves the source untouched");
+
+#if defined(_WIN32)
+  // Stage on another drive (e.g. %TEMP% on C:, destination under E:) to
+  // reproduce "MoveFileExW failed: Win32 error 17" (ERROR_NOT_SAME_DEVICE).
+  // Skip quietly when only one volume exists.
+  auto volumeSerial = [](const std::filesystem::path& path) -> DWORD {
+    wchar_t volumePath[MAX_PATH] = {};
+    if (GetVolumePathNameW(path.c_str(), volumePath, MAX_PATH) == 0) {
+      return 0;
+    }
+    DWORD serial = 0;
+    if (GetVolumeInformationW(volumePath, nullptr, 0, &serial, nullptr,
+                              nullptr, nullptr, 0) == 0) {
+      return 0;
+    }
+    return serial;
+  };
+  const DWORD destinationSerial = volumeSerial(root);
+  std::filesystem::path otherVolumeDir;
+  if (const char* temp = std::getenv("TEMP");
+      temp != nullptr && destinationSerial != 0) {
+    const std::filesystem::path tempPath(temp);
+    if (volumeSerial(tempPath) != 0 &&
+        volumeSerial(tempPath) != destinationSerial) {
+      otherVolumeDir = tempPath;
+    }
+  }
+  if (otherVolumeDir.empty() && destinationSerial != 0) {
+    const DWORD drives = GetLogicalDrives();
+    for (int letter = 0; letter < 26; ++letter) {
+      if ((drives & (1u << letter)) == 0) {
+        continue;
+      }
+      const std::string rootText = std::string(1, static_cast<char>('A' + letter)) + ":\\";
+      std::error_code driveError;
+      if (GetDriveTypeW(std::wstring(rootText.begin(), rootText.end()).c_str()) == DRIVE_FIXED &&
+          std::filesystem::is_directory(rootText, driveError) &&
+          volumeSerial(rootText) != 0 &&
+          volumeSerial(rootText) != destinationSerial) {
+        otherVolumeDir = rootText;
+        break;
+      }
+    }
+  }
+  if (!otherVolumeDir.empty()) {
+    const std::filesystem::path stagedSource =
+        otherVolumeDir / "dopllon_cross_volume_source_test.bin";
+    const std::filesystem::path crossDestination =
+        root / "published" / "cross-volume.bin";
+    try {
+      writeFile(stagedSource, "cross-volume-content");
+      const Json cross =
+          publish(stagedSource.string(), crossDestination.string());
+      check(cross["ok"] == true,
+            "new file staged on another volume publishes");
+      check(!std::filesystem::exists(stagedSource),
+            "cross-volume publish consumes the source");
+      check(readFile(crossDestination) == "cross-volume-content",
+            "cross-volume publish preserves the bytes");
+      writeFile(stagedSource, "CONFLICT");
+      const Json conflict =
+          publish(stagedSource.string(), crossDestination.string());
+      check(conflict["ok"] == false &&
+                conflict["error"]["code"] == "destination_exists",
+            "cross-volume publish refuses an existing destination");
+      check(readFile(crossDestination) == "cross-volume-content",
+            "cross-volume conflict does not modify the destination");
+      std::error_code ignored;
+      std::filesystem::remove(stagedSource, ignored);
+    } catch (...) {
+      std::error_code ignored;
+      std::filesystem::remove(stagedSource, ignored);
+    }
+  }
+#endif
 
   std::filesystem::remove_all(root);
 }

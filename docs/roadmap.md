@@ -28,22 +28,39 @@
 版本隔离可设置且作用范围明确；界面按严格的 Material Design 3 重做。原有两个硬约束与
 “启动器状态 / 缓存 / 日志留在自己的数据目录”不变。
 
-**当前状态：本节功能代码、UI 与单元 / 集成测试均已落地（静态分析无问题；Dart 测试
-含 Mock HTTP 全链路、Windows Credential Manager 实际读写与 Windows UI 集成流程；
-Release 构建见验证记录）。真实 Microsoft / 皮肤站账号登录、BMCLAPI 整套安装与隔离
-实例的完整下载 / 启动尚未取得真实端到端证据。** 验证进展以
-[验证记录](verification.md) 为准。
+**当前状态：本节功能代码、UI 与单元 / 集成测试均已落地（静态分析无问题；61 项
+Dart/Flutter 测试通过，含 Mock HTTP / 回环 OAuth 全链路、Windows Credential Manager
+实际读写、跨卷发布与 Windows UI 集成流程；C++ 462 checks 通过；Release 构建见验证
+记录）。真实 Microsoft / 皮肤站账号登录、BMCLAPI 整套安装与隔离实例的完整下载 /
+启动尚未取得真实端到端证据。** 验证进展以 [验证记录](verification.md) 为准。
+
+第二轮追加（本次用户反馈修复）：
+
+- [x] **修复跨卷安装失败**：暂存改到目标文件同目录，并在 C++ 发布层对
+  `MoveFileExW` 的 `ERROR_NOT_SAME_DEVICE`（Win32 error 17）回退为不覆盖的 `CopyFileW`；
+  新增 C++ 跨卷断言与 Dart 跨卷发布测试。用户实际环境（数据在 C:、`gameDirectory`
+  为 `E:\Minecraft`）正是此错误。
+- [x] **Microsoft 登录简化**：默认浏览器一键回环 OAuth（Authorization Code + PKCE），
+  设备代码保留为回退 / 设置选项；内置公开客户端 ID，不再要求自行注册 Azure 应用。
+- [x] **每实例设置**：每实例可覆盖内存、Java、工作目录与隔离方式并可打开文件夹；
+  旧记录不迁移；`versions/<id>/.minecraft` 新隔离布局。
+- [x] **更多性能设置**：内存 512–65536 MB、GC、大页内存、窗口尺寸、全屏、启动确认、
+  退出提醒、下载并发 1–32、失败重试 0–8、登录方式。
+- [x] **中英双语**：English / 简体中文完整切换（设置 → 外观），`system` 跟随平台，
+  非中文平台默认英文；集成测试覆盖中英切换。
 
 ### 账户
 
 - [x] 保留离线账户：本地 UUID v3、添加 / 切换 / 移除与持久化不变，并继续显示
   “离线 / 未验证”。
-- [x] Microsoft 账户服务：OAuth 2.0 设备代码流程；随后进行 Xbox Live → XSTS →
-  Minecraft Services 令牌交换，读取 Java 版 UUID、玩家名与 XUID；已有令牌刷新和
-  退出清理逻辑。启动时使用 `accessToken`、`userType=msa`、`xuid` 与 client ID。
-- [x] Microsoft 应用 ID：支持构建时 `DOPLLON_MS_CLIENT_ID` 默认值和设置中的覆盖；
-  用户 / 发布者需要提供已注册且允许设备代码流的 Azure 公共客户端 ID，缺失时在发起
-  登录前明确提示。
+- [x] Microsoft 账户服务：默认 OAuth 2.0 Authorization Code + PKCE 的浏览器一键盘
+  登录（`127.0.0.1` 随机端口回环回调）；设备代码流程保留为回退 / 设置选项；随后进行
+  Xbox Live → XSTS → Minecraft Services 令牌交换，读取 Java 版 UUID、玩家名与 XUID；
+  已有令牌刷新和退出清理逻辑。启动时使用 `accessToken`、`userType=msa`、`xuid` 与
+  client ID。
+- [x] Microsoft 应用 ID：内置公开的 Minecraft 公共客户端 ID（与 HMCL / PCL2 等使用的
+  公开应用同类，不是密钥），开箱即可登录；支持构建时 `DOPLLON_MS_CLIENT_ID` 与设置
+  覆盖。缓慢 / 被拒绝时显示原因并提供设备代码回退。
 - [x] 皮肤站 / Yggdrasil 账户服务：校验并规范 HTTPS API Root，进行 Yggdrasil 认证
   与 profile 获取；密码只用于本次登录请求，access token 写入安全存储；启动时按账户的
   API Root 注入 authlib-injector。
@@ -53,10 +70,10 @@ Release 构建见验证记录）。真实 Microsoft / 皮肤站账号登录、BM
   （`CredWriteW` / `CredReadW` / `CredDeleteW`）保存 Microsoft 与 Yggdrasil 的访问 /
   刷新令牌；账户状态 JSON 只保存非敏感档案；密钥库写入失败时报告错误，不降级为明文。
   macOS Keychain 与 Linux libsecret 尚未实现（会明确报错）。
-- [x] 账户页面与登录流程的完整 UI 接入：Microsoft 设备代码的显示 / 打开浏览器 / 复制 /
-  取消 / 状态 / 重试、皮肤站 API Root 与凭据表单、client ID 配置入口、错误提示与验证
-  状态展示。离线账户与皮肤站账户显示默认皮肤；Microsoft 账户请求公开渲染并在失败时
-  回退默认皮肤。
+- [x] 账户页面与登录流程的完整 UI 接入：Microsoft 一键浏览器登录（默认）与设备代码
+  回退的显示 / 打开浏览器 / 复制 / 取消 / 状态 / 重试、皮肤站 API Root 与凭据表单、
+  可选 client ID 覆盖入口、错误提示与验证状态展示。离线账户与皮肤站账户显示默认
+  皮肤；Microsoft 账户请求公开渲染并在失败时回退默认皮肤。
 - [x] 已完成本轮自动化验证：`test/auth_test.dart` 25 项（Mock HTTP：设备码、Xbox /
   XSTS / Minecraft 交换、刷新、过期、错误、Yggdrasil 登录与 authlib-injector 校验）、
   `test/windows_vault_test.dart`（真实凭据库往返）；账户相关 UI 页面由集成测试生成
@@ -79,9 +96,10 @@ Release 构建见验证记录）。真实 Microsoft / 皮肤站账号登录、BM
 
 - [x] 设置项与路径模型：可为后续安装选择绝对游戏根目录，默认仍是启动器数据目录下的
   `minecraft/`；路径会规范化，已有文件 / 符号链接或不可写目录会拒绝并说明。
-- [x] 版本隔离布局：新安装默认使用 `<游戏根目录>/instances/<versionId>/` 作为自己的
-  游戏目录（存档、配置、mod），`libraries/`、`assets/` 与 `versions/` 继续共享；安装
-  记录保存 `gameRoot`、`gameDir` 与 `isolated`，启动和安装均按该记录解析路径。
+- [x] 版本隔离布局：新安装默认使用 `<游戏根目录>/versions/<versionId>/.minecraft/` 作为
+  自己的游戏目录（存档、配置、mod；与 HMCL / PCL 手动安装布局一致），`libraries/`、
+  `assets/` 与 `versions/` 继续共享；安装记录保存 `gameRoot`、`gameDir` 与 `isolated`，
+  启动和安装均按该记录解析路径。
 - [x] 作用范围：更改游戏根目录或隔离开关只影响之后的新安装，不移动已有实例；关闭隔离
   的新安装使用游戏根目录本身；v0.1 的旧记录回退到 `<启动器数据目录>/minecraft` 下的
   共享布局，不自动迁移。
@@ -97,7 +115,15 @@ Release 构建见验证记录）。真实 Microsoft / 皮肤站账号登录、BM
 - [x] 以主题颜色角色、标准组件、Material Icons 和 `TextTheme` 重做壳层与页面；移除
   旧版深色固定分栏与右侧玩家档案栏。设计规则见 [界面与设计](design.md)。
 - [x] 在真实 Windows 应用上重新跑界面集成流程并导出本轮截图（浅色 Material 3：
-  首页、账户、游戏库、模组、设置、下载设置与运行中首页）；旧版 Phosphor 字体已移除。
+  概览、首页、账户、游戏库、模组、设置、下载设置、性能设置、中文概览与运行中首页）；
+  旧版 Phosphor 字体已移除。
+- [x] 概览仪表盘（统计卡 + 快捷操作 + 安全提示）、每实例设置对话框（内存 / Java /
+  工作目录 / 隔离方式 / 打开文件夹）与“性能”设置分区。
+- [x] English / 简体中文切换（`AppStrings`，设置 → 外观）；`system` 跟随平台，非中文
+  平台默认英文；集成测试验证中文切换。
+- [x] 更多真实性能设置：内存 512–65536 MB、GC（G1 / ZGC / Serial）、大页内存、窗口
+  宽高与全屏（游戏参数而非 JVM 参数）、启动前确认、退出提醒、下载并发 1–32 与每文件
+  重试 0–8；`glClearLauncher` 仅为保存的高级预留值。
 
 完成标准：在干净数据目录中，用户可完成一次真实 Microsoft 或皮肤站登录并进入对应
 服务器；断网 / 过期时有可理解提示；重启启动器与重启电脑后在 refresh token 有效时
@@ -113,7 +139,7 @@ Material 3 重做需有本轮界面与启动回归的验证证据。
 - **Modrinth 搜索与项目页**：按 Minecraft 版本、加载器、类别、排序筛选；分页与速率限制
   （遵守 API UA 要求）；显示许可证/来源链接
 - **安全安装**：下载校验 SHA-1/SHA-512（以 Modrinth 提供为准）；写入当前实例游戏目录
-  的 `mods/`（隔离安装位于 `instances/<versionId>/mods/`），同样走无覆盖发布；显示
+  的 `mods/`（隔离安装位于 `versions/<versionId>/.minecraft/mods/`），同样走无覆盖发布；显示
   将要新增的文件清单
 - **加载器版本**：先支持 Fabric（meta API + loader profile，处理 `inheritsFrom` 合并），
   再支持 NeoForge；每一步都清楚显示将新增哪些库/jar，不覆盖原版客户端 jar
@@ -155,7 +181,8 @@ Material 3 重做需有本轮界面与启动回归的验证证据。
   不移动）、模组启用/禁用（采用不破坏用户文件的显式方案）
 - **桌面与分发**：Windows 代码签名、自动更新（签名校验 + 回滚）、Linux AppImage/
   Flatpak 与 macOS 签名公证、自托管 CI、可复现构建
-- **国际化**：中文/英文起步；所有用户可见字符串抽取；时区/日期本地化
+- **国际化**：中文/英文已在 M1 落地（所有界面字符串集中在 `AppStrings`）；其余语种、
+  完整日期 / 时区本地化与文案审校
 - **网络**：图形化代理设置（默认遵循环境变量/系统代理）；在 M1 官方源 / BMCLAPI 之外
   扩展更多下载源或镜像时，仍必须校验摘要并保持来源选择显式
 - **可访问性**：键盘导航、焦点顺序、高对比度/缩放、semantics 标签
@@ -173,8 +200,8 @@ Material 3 重做需有本轮界面与启动回归的验证证据。
 
 ## 待项目所有者决定
 
-- 是否由项目提供一个已注册的 Azure 公共客户端 ID，而不是要求使用者自行注册，以及
-  品牌名称/图标的呈现（需要账号持有人操作）
+- 公开 Minecraft 公共客户端 ID 的品牌归属 / 是否长期使用（本轮已按 HMCL / PCL2 的
+  做法内置一个公开客户端 ID），以及品牌名称/图标的呈现
 - 商店/分发渠道与 Windows 代码签名证书；自动更新的发布源与签名密钥管理
 - 第二个要接入的游戏/游戏提供方与优先级（M3）
 - 默认是否允许从启动器自动下载 Java 运行时（M4）；及其下载源/镜像策略

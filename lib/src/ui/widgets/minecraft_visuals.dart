@@ -112,12 +112,14 @@ class InstanceRow extends StatelessWidget {
     required this.running,
     required this.isTarget,
     required this.onPlay,
+    this.onManage,
   });
 
   final InstalledInstance instance;
   final bool running;
   final bool isTarget;
   final VoidCallback onPlay;
+  final VoidCallback? onManage;
 
   @override
   Widget build(BuildContext context) {
@@ -151,7 +153,7 @@ class InstanceRow extends StatelessWidget {
           children: [
             _RowMeta(
               icon: Icons.extension_outlined,
-              text: instance.type == 'release' ? '正式版' : '快照',
+              text: instance.type == 'release' ? 'Release' : 'Snapshot',
             ),
             _RowMeta(
               icon: Icons.terminal_outlined,
@@ -163,11 +165,21 @@ class InstanceRow extends StatelessWidget {
                 text: formatRelative(instance.lastPlayedAt),
               ),
             if (instance.isolated)
-              _RowMeta(icon: Icons.sd_storage_outlined, text: '版本隔离'),
+              _RowMeta(icon: Icons.sd_storage_outlined, text: 'Isolated'),
           ],
         ),
-        trailing: running
-            ? Row(
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (onManage != null)
+              IconButton(
+                key: ValueKey('instance-manage-${instance.versionId}'),
+                tooltip: 'Instance settings',
+                onPressed: onManage,
+                icon: const Icon(Icons.tune, size: 20),
+              ),
+            if (running)
+              Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
@@ -179,19 +191,17 @@ class InstanceRow extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 6),
-                  Text(
-                    '运行中',
-                    style: text.bodyMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
+                  const Text('Running'),
                 ],
               )
-            : FilledButton.icon(
+            else
+              FilledButton.icon(
                 onPressed: onPlay,
                 icon: const Icon(Icons.play_arrow_rounded, size: 18),
-                label: const Text('启动', style: TextStyle(fontSize: 13)),
+                label: const Text('Play', style: TextStyle(fontSize: 13)),
               ),
+          ],
+        ),
       ),
     );
   }

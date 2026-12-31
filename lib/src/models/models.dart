@@ -425,6 +425,68 @@ enum AppThemePreference {
   }
 }
 
+/// UI language. `en` is a full English translation; `system` follows the
+/// platform locale when the app boots and resolves to English unless the
+/// platform is Chinese.
+enum AppLanguage {
+  system,
+  zh,
+  en;
+
+  static AppLanguage fromName(Object? value) {
+    return AppLanguage.values.firstWhere(
+      (language) => language.name == value,
+      orElse: () => AppLanguage.system,
+    );
+  }
+}
+
+/// Per-instance launch preferences. Kept on the installed instance record so
+/// changing one instance never affects another; a `null` value in the JSON
+/// means "inherit the global default".
+class InstanceLaunchOptions {
+  const InstanceLaunchOptions({
+    this.memoryMb,
+    this.javaPath,
+    this.gameDirectory,
+  });
+
+  factory InstanceLaunchOptions.fromJson(Object? json) {
+    if (json is! Map) {
+      return const InstanceLaunchOptions();
+    }
+    final map = Map<String, dynamic>.from(json);
+    final memory = map['memoryMb'];
+    final java = _string(map, 'javaPath').trim();
+    final directory = _string(map, 'gameDirectory').trim();
+    return InstanceLaunchOptions(
+      memoryMb: memory is num ? memory.toInt().clamp(256, 65536) : null,
+      javaPath: java.isEmpty ? null : java,
+      gameDirectory: directory.isEmpty ? null : directory,
+    );
+  }
+
+  /// JVM max heap for this instance; `null` inherits [AppSettings.memoryMb].
+  final int? memoryMb;
+
+  /// Explicit Java executable for this instance; `null` inherits the global
+  /// runtime choice.
+  final String? javaPath;
+
+  /// Custom game directory for this instance; `null` uses the layout derived
+  /// from [InstalledInstance.isolated].
+  final String? gameDirectory;
+
+  bool get hasOverrides =>
+      memoryMb != null || javaPath != null || gameDirectory != null;
+
+  Map<String, dynamic> toJson() => {
+    'memoryMb': memoryMb,
+    'javaPath': javaPath,
+    'gameDirectory': gameDirectory,
+  };
+}
+
 /// Where game metadata and files are downloaded from. Every file is still
 /// checked against the SHA-1 published by Mojang's metadata, regardless of
 /// which source delivered it.
@@ -448,6 +510,45 @@ const String kDefaultMicrosoftClientId = String.fromEnvironment(
   defaultValue: '',
 );
 
+/// Built-in public client ID for the Mottled Launcher (MSL) OAuth application,
+/// used by many open-source Minecraft launchers. An Azure public client ID is
+/// not a secret. Overriding via `--dart-define=DOPLLON_MS_CLIENT_ID=...` or the
+/// settings field takes precedence.
+const String kBuiltinMinecraftClientId = 'c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb';
+
+/// Garbage collector preference exposed in performance settings.
+enum GcProfile {
+  g1,
+  zgc,
+  serial;
+
+  static GcProfile fromName(Object? value) {
+    return GcProfile.values.firstWhere(
+      (profile) => profile.name == value,
+      orElse: () => GcProfile.g1,
+    );
+  }
+
+  String get flag => switch (this) {
+    GcProfile.g1 => '-XX:+UseG1GC',
+    GcProfile.zgc => '-XX:+UseZGC',
+    GcProfile.serial => '-XX:+UseSerialGC',
+  };
+}
+
+/// How the Microsoft sign-in flow tries to receive the OAuth redirect.
+enum LoginMode {
+  browser,
+  deviceCode;
+
+  static LoginMode fromName(Object? value) {
+    return LoginMode.values.firstWhere(
+      (mode) => mode.name == value,
+      orElse: () => LoginMode.browser,
+    );
+  }
+}
+
 const Object _unset = Object();
 
 class AppSettings {
@@ -460,14 +561,29 @@ class AppSettings {
     this.gameDirectory,
     this.isolateVersions = true,
     this.microsoftClientId,
+    this.language = AppLanguage.system,
+    this.maxDownloadConcurrency = 12,
+    this.downloadRetries = 3,
+    this.jvmGc = GcProfile.g1,
+    this.jvmHugePages = false,
+    this.maxGameWidth,
+    this.maxGameHeight,
+    this.fullscreen = false,
+    this.glClearLauncher,
+    this.loginMode = LoginMode.browser,
+    this.notifyOnGameExit = true,
+    this.confirmBeforeLaunch = false,
+    this.showDateTimeInLogList = false,
   });
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
-    final memory = _integer(json, 'memoryMb', fallback: 2048).clamp(512, 8192);
+    final memory = _integer(json, 'memoryMb', fallback: 2048).clamp(512, 65536);
     final javaPath = _string(json, 'javaPath');
     final targetVersionId = _string(json, 'targetVersionId');
     final gameDirectory = _string(json, 'gameDirectory').trim();
     final microsoftClientId = _string(json, 'microsoftClientId').trim();
+    final width = _optionalPositiveInt(json['maxGameWidth'], max: 16384);
+    final height = _optionalPositiveInt(json['maxGameHeight'], max: 16384);
     return AppSettings(
       memoryMb: memory,
       theme: AppThemePreference.fromName(json['theme']),
@@ -479,7 +595,48 @@ class AppSettings {
           ? json['isolateVersions'] as bool
           : true,
       microsoftClientId: microsoftClientId.isEmpty ? null : microsoftClientId,
+      language: AppLanguage.fromName(json['language']),
+      maxDownloadConcurrency: _integer(
+        json,
+        'maxDownloadConcurrency',
+        fallback: 12,
+      ).clamp(1, 32),
+      downloadRetries: _integer(
+        json,
+        'downloadRetries',
+        fallback: 3,
+      ).clamp(0, 8),
+      jvmGc: GcProfile.fromName(json['jvmGc']),
+      jvmHugePages: json['jvmHugePages'] is bool
+          ? json['jvmHugePages'] as bool
+          : false,
+      maxGameWidth: width,
+      maxGameHeight: height,
+      fullscreen: json['fullscreen'] is bool
+          ? json['fullscreen'] as bool
+          : false,
+      glClearLauncher: json['glClearLauncher'] is String
+          ? json['glClearLauncher'] as String
+          : null,
+      loginMode: LoginMode.fromName(json['loginMode']),
+      notifyOnGameExit: json['notifyOnGameExit'] is bool
+          ? json['notifyOnGameExit'] as bool
+          : true,
+      confirmBeforeLaunch: json['confirmBeforeLaunch'] is bool
+          ? json['confirmBeforeLaunch'] as bool
+          : false,
+      showDateTimeInLogList: json['showDateTimeInLogList'] is bool
+          ? json['showDateTimeInLogList'] as bool
+          : false,
     );
+  }
+
+  static int? _optionalPositiveInt(Object? value, {required int max}) {
+    if (value is! num || value <= 0) {
+      return null;
+    }
+    final integer = value.toInt();
+    return integer.clamp(256, max);
   }
 
   final int memoryMb;
@@ -503,6 +660,32 @@ class AppSettings {
   /// Optional override for the Microsoft OAuth public client ID.
   final String? microsoftClientId;
 
+  /// App UI language; `system` resolves at runtime.
+  final AppLanguage language;
+
+  /// Parallel file downloads (1..32). Read live for the next batch.
+  final int maxDownloadConcurrency;
+
+  /// Extra retry attempts after the first download attempt fails transients.
+  final int downloadRetries;
+
+  /// Garbage collector family passed to the JVM.
+  final GcProfile jvmGc;
+  final bool jvmHugePages;
+
+  /// Optional initial window size passed to Minecraft.
+  final int? maxGameWidth;
+  final int? maxGameHeight;
+  final bool fullscreen;
+
+  /// Optional `org.lwjgl.system.allocator` override; `null` leaves default.
+  final String? glClearLauncher;
+
+  final LoginMode loginMode;
+  final bool notifyOnGameExit;
+  final bool confirmBeforeLaunch;
+  final bool showDateTimeInLogList;
+
   AppSettings copyWith({
     int? memoryMb,
     AppThemePreference? theme,
@@ -512,6 +695,19 @@ class AppSettings {
     Object? gameDirectory = _unset,
     bool? isolateVersions,
     Object? microsoftClientId = _unset,
+    AppLanguage? language,
+    int? maxDownloadConcurrency,
+    int? downloadRetries,
+    GcProfile? jvmGc,
+    bool? jvmHugePages,
+    Object? maxGameWidth = _unset,
+    Object? maxGameHeight = _unset,
+    bool? fullscreen,
+    Object? glClearLauncher = _unset,
+    LoginMode? loginMode,
+    bool? notifyOnGameExit,
+    bool? confirmBeforeLaunch,
+    bool? showDateTimeInLogList,
   }) {
     return AppSettings(
       memoryMb: memoryMb ?? this.memoryMb,
@@ -530,6 +726,27 @@ class AppSettings {
       microsoftClientId: identical(microsoftClientId, _unset)
           ? this.microsoftClientId
           : microsoftClientId as String?,
+      language: language ?? this.language,
+      maxDownloadConcurrency:
+          (maxDownloadConcurrency ?? this.maxDownloadConcurrency).clamp(1, 32),
+      downloadRetries: (downloadRetries ?? this.downloadRetries).clamp(0, 8),
+      jvmGc: jvmGc ?? this.jvmGc,
+      jvmHugePages: jvmHugePages ?? this.jvmHugePages,
+      maxGameWidth: identical(maxGameWidth, _unset)
+          ? this.maxGameWidth
+          : maxGameWidth as int?,
+      maxGameHeight: identical(maxGameHeight, _unset)
+          ? this.maxGameHeight
+          : maxGameHeight as int?,
+      fullscreen: fullscreen ?? this.fullscreen,
+      glClearLauncher: identical(glClearLauncher, _unset)
+          ? this.glClearLauncher
+          : glClearLauncher as String?,
+      loginMode: loginMode ?? this.loginMode,
+      notifyOnGameExit: notifyOnGameExit ?? this.notifyOnGameExit,
+      confirmBeforeLaunch: confirmBeforeLaunch ?? this.confirmBeforeLaunch,
+      showDateTimeInLogList:
+          showDateTimeInLogList ?? this.showDateTimeInLogList,
     );
   }
 
@@ -542,6 +759,19 @@ class AppSettings {
     'gameDirectory': gameDirectory,
     'isolateVersions': isolateVersions,
     'microsoftClientId': microsoftClientId,
+    'language': language.name,
+    'maxDownloadConcurrency': maxDownloadConcurrency,
+    'downloadRetries': downloadRetries,
+    'jvmGc': jvmGc.name,
+    'jvmHugePages': jvmHugePages,
+    'maxGameWidth': maxGameWidth,
+    'maxGameHeight': maxGameHeight,
+    'fullscreen': fullscreen,
+    'glClearLauncher': glClearLauncher,
+    'loginMode': loginMode.name,
+    'notifyOnGameExit': notifyOnGameExit,
+    'confirmBeforeLaunch': confirmBeforeLaunch,
+    'showDateTimeInLogList': showDateTimeInLogList,
   };
 }
 
@@ -571,6 +801,7 @@ class InstalledInstance {
     this.gameRoot = '',
     this.gameDir = '',
     this.isolated = false,
+    this.launchOptions = const InstanceLaunchOptions(),
   });
 
   factory InstalledInstance.fromJson(Map<String, dynamic> json) {
@@ -585,6 +816,7 @@ class InstalledInstance {
       gameRoot: _string(json, 'gameRoot'),
       gameDir: _string(json, 'gameDir'),
       isolated: json['isolated'] is bool ? json['isolated'] as bool : false,
+      launchOptions: InstanceLaunchOptions.fromJson(json['launchOptions']),
     );
   }
 
@@ -607,11 +839,15 @@ class InstalledInstance {
   /// True when saves/mods/config live in a per-version directory.
   final bool isolated;
 
+  /// Per-instance launch overrides (memory, Java, custom game directory).
+  final InstanceLaunchOptions launchOptions;
+
   InstalledInstance copyWith({
     DateTime? lastPlayedAt,
     String? gameRoot,
     String? gameDir,
     bool? isolated,
+    InstanceLaunchOptions? launchOptions,
   }) {
     return InstalledInstance(
       versionId: versionId,
@@ -624,6 +860,7 @@ class InstalledInstance {
       gameRoot: gameRoot ?? this.gameRoot,
       gameDir: gameDir ?? this.gameDir,
       isolated: isolated ?? this.isolated,
+      launchOptions: launchOptions ?? this.launchOptions,
     );
   }
 
@@ -638,6 +875,7 @@ class InstalledInstance {
     'gameRoot': gameRoot,
     'gameDir': gameDir,
     'isolated': isolated,
+    if (launchOptions.hasOverrides) 'launchOptions': launchOptions.toJson(),
   };
 }
 

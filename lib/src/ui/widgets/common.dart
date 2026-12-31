@@ -22,38 +22,48 @@ String formatBytes(int bytes) {
   return '${value.toStringAsFixed(precision)} ${units[unit]}';
 }
 
-String formatDate(DateTime? date, {bool withTime = false}) {
+String formatDate(
+  DateTime? date, {
+  bool withTime = false,
+  bool chinese = false,
+}) {
   if (date == null) {
     return '—';
   }
   final local = date.toLocal();
   if (!withTime) {
-    return '${local.year}年${local.month}月${local.day}日';
+    return chinese
+        ? '${local.year}年${local.month}月${local.day}日'
+        : '${local.year}-${local.month.toString().padLeft(2, '0')}-${local.day.toString().padLeft(2, '0')}';
   }
   final hour = local.hour.toString().padLeft(2, '0');
   final minute = local.minute.toString().padLeft(2, '0');
-  return '${local.month}月${local.day}日 $hour:$minute';
+  return chinese
+      ? '${local.month}月${local.day}日 $hour:$minute'
+      : '${local.month.toString().padLeft(2, '0')}-${local.day.toString().padLeft(2, '0')} $hour:$minute';
 }
 
-String formatRelative(DateTime? date) {
+String formatRelative(DateTime? date, {bool chinese = false}) {
   if (date == null) {
-    return '尚未启动';
+    return chinese ? '尚未启动' : 'Never';
   }
   final local = date.toLocal();
   final difference = DateTime.now().difference(local);
   if (difference.isNegative || difference.inSeconds < 45) {
-    return '刚刚';
+    return chinese ? '刚刚' : 'Just now';
   }
   if (difference.inMinutes < 60) {
-    return '${difference.inMinutes} 分钟前';
+    return chinese
+        ? '${difference.inMinutes} 分钟前'
+        : '${difference.inMinutes}m ago';
   }
   if (difference.inHours < 24) {
-    return '${difference.inHours} 小时前';
+    return chinese ? '${difference.inHours} 小时前' : '${difference.inHours}h ago';
   }
   if (difference.inDays < 7) {
-    return '${difference.inDays} 天前';
+    return chinese ? '${difference.inDays} 天前' : '${difference.inDays}d ago';
   }
-  return formatDate(local);
+  return formatDate(local, chinese: chinese);
 }
 
 /// The Dopllon brand mark, presented on a Material tonal tile.

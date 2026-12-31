@@ -3,16 +3,43 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/app_strings.dart';
+import '../../state/launcher_controller.dart';
 import '../widgets/common.dart';
 import '../widgets/m3_cards.dart';
 
 class ModsPage extends StatelessWidget {
-  const ModsPage({super.key});
+  const ModsPage({super.key, required this.controller});
+
+  final LauncherController controller;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
+    final strings = AppStrings.resolve(controller.settings.language);
+    final items = <_RoadmapEntry>[
+      _RoadmapEntry(
+        icon: Icons.search_outlined,
+        title: strings.modsSearchTitle,
+        description: strings.modsSearchBody,
+      ),
+      _RoadmapEntry(
+        icon: Icons.layers_outlined,
+        title: strings.modsLoaderTitle,
+        description: strings.modsLoaderBody,
+      ),
+      _RoadmapEntry(
+        icon: Icons.account_tree_outlined,
+        title: strings.modsDepsTitle,
+        description: strings.modsDepsBody,
+      ),
+      _RoadmapEntry(
+        icon: Icons.shield_outlined,
+        title: strings.modsSafetyTitle,
+        description: strings.modsSafetyBody,
+      ),
+    ];
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(32, 24, 32, 48),
       child: Align(
@@ -22,13 +49,10 @@ class ModsPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const PageHeader(
-                title: '模组',
-                subtitle: 'Modrinth 搜索、加载器版本与依赖解析正在下一里程碑中。',
-              ),
+              PageHeader(title: strings.mods, subtitle: strings.modsSubtitle),
               const SizedBox(height: 18),
               Text(
-                '首个 Mod 里程碑',
+                strings.modsRoadmapTitle,
                 style: text.headlineSmall?.copyWith(
                   color: scheme.onSurface,
                   fontWeight: FontWeight.w600,
@@ -36,7 +60,7 @@ class ModsPage extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                '先完成可验证的最小闭环，不把未完成的功能伪装成可用。',
+                strings.modsRoadmapSubtitle,
                 style: text.bodyMedium?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
@@ -52,7 +76,7 @@ class ModsPage extends StatelessWidget {
                     spacing: gap,
                     runSpacing: gap,
                     children: [
-                      for (final item in _items)
+                      for (final item in items)
                         SizedBox(
                           width: cardWidth,
                           child: _RoadmapCard(item: item),
@@ -64,8 +88,8 @@ class ModsPage extends StatelessWidget {
               const SizedBox(height: 16),
               InfoBanner(
                 icon: Icons.build_outlined,
-                title: '为什么现在只展示规划',
-                message: '原版安装、无覆盖写入、独立进程和 Java 检测是模组功能的地基。没有这些约束，模组安装只会把启动器变成另一个会悄悄改坏游戏目录的工具。',
+                title: strings.modsWhyTitle,
+                message: strings.modsWhyBody,
               ),
             ],
           ),
@@ -86,29 +110,6 @@ class _RoadmapEntry {
   final String title;
   final String description;
 }
-
-const List<_RoadmapEntry> _items = [
-  _RoadmapEntry(
-    icon: Icons.search_outlined,
-    title: 'Modrinth 搜索与一键安装',
-    description: '按游戏版本、加载器与分类筛选项目；SHA-1 校验后把新文件安装到实例的 mods 目录。',
-  ),
-  _RoadmapEntry(
-    icon: Icons.layers_outlined,
-    title: 'Fabric / NeoForge 版本',
-    description: '先支持一种加载器，再扩展版本继承解析。安装同样只新增文件，不触碰原版核心 jar。',
-  ),
-  _RoadmapEntry(
-    icon: Icons.account_tree_outlined,
-    title: '依赖解析与冲突提示',
-    description: '列出缺失依赖与版本冲突，由用户确认安装；不静默安装，也不删除已有模组。',
-  ),
-  _RoadmapEntry(
-    icon: Icons.shield_outlined,
-    title: '只新增、不覆盖',
-    description: 'mods 目录沿用同一套发布策略：遇到同名但内容不同的文件就停止；不修改配置文件。',
-  ),
-];
 
 class _RoadmapCard extends StatelessWidget {
   const _RoadmapCard({required this.item});

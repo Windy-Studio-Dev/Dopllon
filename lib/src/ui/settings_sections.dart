@@ -3,22 +3,32 @@
 
 import 'package:material_ui/material_ui.dart';
 
-enum SettingsSection { java, game, downloads, general, appearance, about }
+enum SettingsSection {
+  java,
+  game,
+  downloads,
+  performance,
+  general,
+  appearance,
+  about,
+}
 
 extension SettingsSectionInfo on SettingsSection {
   String get label => switch (this) {
     SettingsSection.java => 'Java',
-    SettingsSection.game => '游戏',
-    SettingsSection.downloads => '下载',
-    SettingsSection.general => '通用',
-    SettingsSection.appearance => '外观',
-    SettingsSection.about => '关于',
+    SettingsSection.game => 'Game',
+    SettingsSection.downloads => 'Downloads',
+    SettingsSection.performance => 'Performance',
+    SettingsSection.general => 'General',
+    SettingsSection.appearance => 'Appearance',
+    SettingsSection.about => 'About',
   };
 
   IconData get icon => switch (this) {
     SettingsSection.java => Icons.local_cafe_outlined,
-    SettingsSection.game => Icons.tune,
+    SettingsSection.game => Icons.videogame_asset_outlined,
     SettingsSection.downloads => Icons.download_outlined,
+    SettingsSection.performance => Icons.memory,
     SettingsSection.general => Icons.shield_outlined,
     SettingsSection.appearance => Icons.palette_outlined,
     SettingsSection.about => Icons.info_outline,

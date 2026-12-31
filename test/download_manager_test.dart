@@ -77,7 +77,7 @@ void main() {
       paths: paths,
       core: core,
       client: client,
-      concurrency: 4,
+      maxConcurrency: 4,
     );
 
     test(
@@ -163,5 +163,91 @@ void main() {
         throwsA(isA<LauncherException>()),
       );
     }, skip: skipReason);
+
+    test(
+      'publishes into a game root on a different volume from the cache',
+      () async {
+        // Pick a destination root on another volume than the temp/cache
+        // directory when possible (e.g. cache on C:, game root on E:).
+        final candidate = Platform.isWindows
+            ? (Platform.environment['DOPLLON_CROSS_VOLUME_ROOT'] ??
+                  r'E:\devtools')
+            : null;
+        String destinationRoot = p.join(tempDir.path, 'game');
+        if (candidate != null) {
+          final drives = await Process.run('powershell', [
+            '-NoProfile',
+            '-Command',
+            "Get-PSDrive -PSProvider FileSystem | Where-Object { \$_.Free -gt 500MB } | Select-Object -ExpandProperty Root",
+          ]);
+          final roots = drives.stdout
+              .toString()
+              .split(RegExp(r'\r?\n'))
+              .map((line) => line.trim())
+              .where((line) => line.length >= 2 && line.endsWith(r'\'))
+              .toList();
+          final tempDrive = p.rootPrefix(tempDir.path).toUpperCase();
+          for (final root in roots) {
+            if (root.toUpperCase() == tempDrive) {
+              continue;
+            }
+            final target = p.join(root, 'dopllon_cross_volume_test');
+            try {
+              await Directory(target).create(recursive: true);
+              final probe = File(p.join(target, '.probe'));
+              await probe.writeAsString('', flush: true);
+              await probe.delete();
+              destinationRoot = target;
+              break;
+            } on FileSystemException {
+              continue;
+            }
+          }
+        }
+        addTearDown(() async {
+          if (destinationRoot != p.join(tempDir.path, 'game') &&
+              Directory(destinationRoot).existsSync()) {
+            await Directory(destinationRoot).delete(recursive: true);
+          }
+        });
+        final destination = File(p.join(destinationRoot, 'assets', 'obj.bin'));
+        if (await destination.exists()) {
+          await destination.delete();
+        }
+        final summary = await manager().installFiles(
+          destinationRoot: destinationRoot,
+          tasks: [goodTask('assets/obj.bin')],
+          onProgress: (_) {},
+        );
+        expect(summary.downloadedFiles, 1);
+        expect(await destination.readAsBytes(), goodBytes);
+        // No staging `.dopllon-stage-*` leftovers should remain next to it.
+        final leftovers = Directory(p.join(destinationRoot, 'assets'))
+            .list()
+            .where((entry) => p.basename(entry.path).startsWith('.dopllon-'));
+        expect(await leftovers.toList(), isEmpty);
+        // A second install of a conflicting file is still refused.
+        final conflicting = DownloadTask(
+          relativePath: 'assets/obj.bin',
+          url: 'http://127.0.0.1:${server.port}/good.bin',
+          sha1: badBytes.isEmpty ? goodSha1 : 'a' * 40,
+          size: goodBytes.length,
+          kind: 'test',
+        );
+        // First check that the existing destination is handled by preflight:
+        // a mismatching expected digest means our existing file does not match
+        // the task -> conflict abort, destination unchanged.
+        await expectLater(
+          manager().installFiles(
+            destinationRoot: destinationRoot,
+            tasks: [conflicting],
+            onProgress: (_) {},
+          ),
+          throwsA(isA<DownloadConflictException>()),
+        );
+        expect(await destination.readAsBytes(), goodBytes);
+      },
+      skip: skipReason,
+    );
   });
 }

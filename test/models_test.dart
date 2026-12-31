@@ -63,7 +63,7 @@ void main() {
   group('settings and accounts', () {
     test('memory is clamped while loading untrusted settings', () {
       expect(AppSettings.fromJson({'memoryMb': 1}).memoryMb, 512);
-      expect(AppSettings.fromJson({'memoryMb': 99999}).memoryMb, 8192);
+      expect(AppSettings.fromJson({'memoryMb': 99999}).memoryMb, 65536);
       expect(AppSettings.fromJson({'memoryMb': 3072}).memoryMb, 3072);
       expect(
         AppSettings.fromJson({'theme': 'neon'}).theme,

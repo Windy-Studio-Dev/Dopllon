@@ -114,8 +114,22 @@ void main() {
       expect(restored.gameRoot, root);
       expect(restored.gameDir, gameDir);
       expect(restored.isolated, isTrue);
+      // The HMCL/PCL style layout for new isolated installs.
       final layout = GamePaths(gameRoot: restored.gameRoot, isolated: true);
-      expect(layout.gameDirFor(restored.versionId), restored.gameDir);
+      expect(
+        layout.gameDirFor(restored.versionId),
+        p.join(root, 'versions', '26.4.1', '.minecraft'),
+      );
+      // Existing Dopllon `instances/<id>` installs keep their recorded path.
+      final legacyIsolated = GamePaths(
+        gameRoot: root,
+        isolated: true,
+        isolatedBase: p.join(root, 'instances'),
+      );
+      expect(
+        legacyIsolated.gameDirFor(restored.versionId),
+        p.join(root, 'instances', '26.4.1'),
+      );
     });
   });
 }

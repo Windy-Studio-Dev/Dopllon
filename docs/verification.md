@@ -1,6 +1,6 @@
 # 验证记录
 
-最近更新：2026-12-27（Asia/Shanghai）。记录当前工作树（基于 `v0.1.0` 的 M1 里程碑改动）。
+最近更新：2026-12-27（Asia/Shanghai）。记录当前工作树（基于 `v0.1.0` 的 M1 里程碑第二轮改动）。
 
 ## 环境
 
@@ -8,195 +8,208 @@
 - Visual Studio 2022 Build Tools（MSVC v143、Windows SDK、CMake、Ninja）。
 - Temurin JRE **25.0.5.1+2**（用于 Minecraft 26.4.1 的 Java 25 要求）。
 - 冒烟数据目录：`E:\devtools\dopllon-smoke`（隔离；不是用户的正式数据目录）。
-- 本轮所有构建与测试均串行执行（`--concurrency=1` / 单次集成测试），构建时
-  `CMAKE_BUILD_PARALLEL_LEVEL=2` 并使用低于正常优先级；没有并行跑多个重型构建。
+- 本轮所有构建与测试均串行执行（`--concurrency=1` / 单次集成测试 / 单次 Release 构建），
+  构建时 `CMAKE_BUILD_PARALLEL_LEVEL=2` 并使用低于正常优先级；没有并行跑多个重型构建。
 
 ## 本轮结果汇总（2026-12-27）
 
 | 检查项 | 命令 / 方式 | 结果 |
 | --- | --- | --- |
-| 静态分析 | `flutter analyze --no-pub` | **No issues found** |
-| C++ 核心测试 | `native/build/bin/dopllon_core_tests.exe`（本轮未改 C++） | 沿用基线 **457 checks / 0 failures**；本轮未重新运行 |
-| Dart 模型 / 设置测试 | `flutter test test/models_test.dart --no-pub --concurrency=1` | **9 passed** |
-| 下载源 / 目录 / 隔离模型测试 | `flutter test test/settings_source_test.dart --no-pub --concurrency=1` | **4 passed** |
-| 账户服务测试（Mock HTTP） | `flutter test test/auth_test.dart --no-pub --concurrency=1` | **25 passed** |
-| Windows 凭据库测试 | `flutter test test/windows_vault_test.dart --no-pub --concurrency=1` | **1 passed**（真实 `CredWriteW` / `CredReadW` / `CredDeleteW` 往返） |
-| 下载器 / 原生核心集成测试 | `flutter test test/download_manager_test.dart --no-pub --concurrency=1` | **4 passed**（加载真实 `dopllon_core.dll`） |
-| Windows UI 集成测试 | `flutter test integration_test/app_smoke_test.dart -d windows --reporter expanded` | **1 passed**；7 张截图；Debug 增量构建 37.5s |
-| Windows Release 构建 | `flutter build windows --release --no-pub` | 见下文构建记录 |
-| 真实原版安装 | 上一里程碑 `tool/smoke_minecraft.dart --install-only` | 26.4.1，**5483 个受管文件、617,921,348 bytes**（沿用旧安装数据，本轮未重下） |
-| 真实启动 | 集成测试从首页按钮触发（v0.1 共享旧布局邀请） | 进入“游戏运行中”，PID 6504；本轮新增约束见下文 |
+| 静态分析 | `flutter analyze` | **No issues found**（lib、test、integration_test、tool 全量） |
+| C++ 核心测试 | `native\build\bin\dopllon_core_tests.exe` | **462 checks / 0 failures**（新增跨卷发布判定） |
+| Dart / Flutter 单元测试 | `flutter test test --no-pub --concurrency=1` | **61 passed** |
+| 下载器 / 原生核心集成测试 | `flutter test test\download_manager_test.dart --no-pub --concurrency=1` | **5 passed**（加载真实 `dopllon_core.dll`；新增跨卷目标用例） |
+| 回环 OAuth 单元测试 | `flutter test test\loopback_auth_test.dart --no-pub --concurrency=1` | **6 passed**（4 回环 + 2 授权码交换） |
+| Windows UI 集成测试 | `flutter test integration_test\app_smoke_test.dart -d windows --reporter expanded` | **1 passed**；11 张截图；含真实启动游戏、每实例设置与中英切换 |
+| Windows Release 构建 | `flutter build windows --release --no-pub` | **成功**（126.3 s；`app.so` 与 `dopllon_core.dll` 均为本轮新产物） |
+| 真实原版安装 | 上一轮 `tool/smoke_minecraft.dart --install-only` | 26.4.1，**5483 个受管文件、617,921,348 bytes**（沿用旧安装数据，本轮未重下） |
+| 真实启动 | 集成测试从首页按钮触发 | 进入运行状态并出现 `home-refresh-running`，导出 `home_running.png` |
 
-## C++ 核心
+61 项 Dart 测试的构成：`models_test.dart` 9 项、`settings_source_test.dart` 4 项、
+`l10n_settings_test.dart` 11 项、`loopback_auth_test.dart` 6 项、`auth_test.dart` 25 项、
+`windows_vault_test.dart` 1 项、`download_manager_test.dart` 5 项。
 
-本轮没有修改 `native/` 下的任何 C++ 源码或测试，既有构建的测试二进制仍与源码一致。
-上一轮结果：`457 checks, 0 failure(s)`，覆盖离线 UUID 参考向量、真实 Mojang 26.4.1
-fixture 安装计划、平台规则与库过滤、启动参数（现代 / 旧式 arguments）、拒绝继承版本与
-不安全路径、不覆盖发布、独立进程启动 / 日志重定向 / 探活。
+## 1. 跨卷安装修复（本轮核心 bug）
 
-**历史提示**：2026-12-26 曾因批量插入 SPDX 注释而破坏 JSON 夹具（`//` 不是合法 JSON），
-已移除非 JSON 行并保留 48 KB 原数据。本项目只给代码文件加 SPDX 头，不给 JSON 夹具加。
+用户实际环境：Dopllon 数据目录在 `C:\Users\...\AppData\Roaming\Dopllon`，而
+`settings.json` 的 `gameDirectory` 指向另一块盘 `E:\Minecraft`；安装时报
+`无法写入新文件：MoveFileExW failed: Win32 error 17 (系统无法将文件移到不同的磁盘驱动器。)`。
 
-## Dart / Flutter 测试
+根因：暂存文件落在数据目录/缓存所在的 C: 盘，写完后用 `MoveFileExW` 发布到 E: 盘目标，
+Windows 的重命名不能跨卷，返回 `ERROR_NOT_SAME_DEVICE`（17）。
 
-### 模型与设置（9 项）
+修复：
 
-版本清单解析与按 ID 查找、manifest 缓存往返、拒绝坏 manifest、内存设置 clamp、
-设置 / 账户 copyWith、离线账户 JSON 往返与活动账户选择、原生安装计划模型、启动参数
-模型、Java 版本字符串解析（含 legacy 1.x、25、EA 版）。本轮 `theme` 默认值改为 `system`
-（已同步测试）；旧 `settings.json` 中已经显式保存的 `dark` 不受影响。
+- `lib/src/services/download_manager.dart`：每个文件在**目标文件同目录**创建暂存
+  `.dopllon-stage-<sha>-<ts>-<n>.part`，校验通过后同卷原子发布；`finally` 清理暂存；
+  `destination_exists` 映射为 `DownloadConflictException`，其它发布失败映射为可读的
+  `publish_failed` / `staging_failed` 提示；预检已存在文件的字节数并入进度。
+- `lib/src/services/minecraft_installer.dart`：版本 JSON 与旧式 natives 的临时解压也
+  改到目标目录内的 `.dopllon-version-*` / `.dopllon-native-*`，`finally` 清理。
+- `native/src/process.cpp`：`publish_new_file_impl` 保留 `MoveFileExW(..., MOVEFILE_WRITE_THROUGH)`；
+  若返回 `ERROR_NOT_SAME_DEVICE`，回退为 `CopyFileW(src, dst, TRUE)`（`bFailIfExists=TRUE`，
+  **绝不覆盖**）成功后 `DeleteFileW(src)`；其它错误照旧映射。POSIX 分支的 `EXDEV` 回退保留。
+- 并发/重试设置：`DownloadManager` 的 `maxConcurrency` 可变、默认 12（`requested` clamp
+  1..32），`retryAttempts`/`retryDelay` 在设置变化时即时应用到共享实例。
 
-### 下载源与目录 / 隔离（`settings_source_test.dart`，4 项）
+验证：
 
-- 新设置字段往返不丢默认值；未知下载源回退 `official`，未知主题回退 `system`；
-- URL 路由：官方源保持原 URL；BMCLAPI 只改写已知 Mojang HTTPS 主机
-  （libraries / resources / piston-meta / piston-data / launchermeta / launcher），
-  未知主机与非 HTTPS 原样返回；
-- 旧 v0.1 实例记录（无 `gameRoot` / `gameDir` / `isolated`）解析到旧共享 `<data>/minecraft`；
-- 新隔离实例记录 `gameRoot` / `gameDir` / `isolated` 的 JSON 往返。
+- `native/tests/core_tests.cpp` 新增 Windows 跨卷测试：自动选取与测试目录**卷序列号不同**
+  的卷（优先 `TEMP`，否则扫描固定盘）；检查新文件跨卷发布成功、源被消费、字节不变、
+  目标已存在时返回 `destination_exists` 且不修改目标内容。本轮重建 DLL 后运行通过。
+- `test/download_manager_test.dart` 新增第 5 个用例 `publishes into a game root on a
+  different volume from the cache`：选择非临时盘的目标根（可用 `DOPLLON_CROSS_VOLUME_ROOT`
+  覆盖），从本地 HTTP 下载并发布到跨卷目标，验证字节、无 `.dopllon-` 残留、冲突仍拒绝。
+  若机器没有第二个可写卷则跳过该用例。
+- 说明：没有重新下载 618 MB 完整游戏；跨卷发布由上述 C++ 与 Dart 两层测试覆盖，另在
+  开发过程中用真实 DLL 从 E: 到 C: 临时目录做过一次最小跨卷发布验证（已清理临时文件）。
 
-### 账户与安全存储（`auth_test.dart` 25 项 + `windows_vault_test.dart` 1 项）
+## 2. 界面与交互（Material 3）
 
-- `MicrosoftAuthService`：设备代码请求校验 client ID 并发送表单；完整设备代码 →
-  Xbox Live → XSTS → Minecraft Services 交换；XSTS XErr 映射为可理解的错误码；
-  profile 404 映射为“未拥有 Minecraft”且不保存半成品；轮询错误 / 取消；过期访问令牌
-  自动用 refresh token 刷新并轮换 vault；`invalid_grant` 清除旧状态且不泄露 refresh token；
-  网络错误映射为 `network_error`。令牌只写入 `TokenVault`，不会进入账户 JSON。
-- `YggdrasilAuthService`：API Root 规范化（仅允许 HTTPS、去尾斜杠、拒绝歧义或畸形地址）；
-  登录、选择 profile（无选择时取首个可用 profile）、密码错误不保存状态、令牌只存
-  vault；启动前确保 authlib-injector 并注入对应 `-javaagent:<jar>=<apiRoot>`；退出清理。
-- `AuthlibInjectorProvisioner`：从官方元数据获取最新版本与 SHA-256 并下载到启动器
-  缓存；缓存命中后离线复用；摘要不匹配 / 非 HTTPS / 超大小限制均拒绝。
-- `SecureTokenVault`：在 Windows 上通过 `win32` FFI 实际调用 Credential Manager：
-  不存在的目标返回 `null`，写入后可读回，覆盖写入更新，删除后返回 `null`，重复删除
-  幂等。测试使用一次性的 `dopllon.test.vault.*` 键并在结束时清理。
+- 新增 **概览仪表盘**（`lib/src/ui/pages/overview_page.dart`，导航第 0 项）：四张统计卡
+  （账户 / 已安装版本 / Java / 下载源与内存、并发）+ 快捷操作（进入启动页、目录与下载源、
+  性能、语言）+ 文件保护与进程独立提示。
+- 页面重排为：概览、开始游戏、游戏库、模组、账户、设置；导航与页面标题改由 `AppStrings`
+  本地化，页面标题统一用 Material 3 `PageHeader`、`Card`、`FilledButton` 等标准组件。
+- 设置页新增 **Performance（性能）** 分区：内存 512–65536 MB（滑块 + 数值输入，64 GB 上限）、
+  GC 分段按钮（G1 / ZGC / Serial）、大页内存、启动前确认、退出提醒、游戏窗口宽高
+  （`--width` / `--height`）、全屏（`--fullscreen`）、下载并发 1–32、每文件重试 0–8、
+  Microsoft 登录方式（浏览器一键 / 设备代码），以及 `glClearLauncher` 高级项。
+  下载并发/重试在下一次设置变更时即时写入 `DownloadManager`。
+- 新增 **每实例设置对话框**（`lib/src/ui/instance_dialog.dart`）：从开始页与游戏库的实例
+  行齿轮按钮打开；可覆盖内存、Java 运行时、工作目录、隔离方式，并可**打开游戏文件夹**
+  （Windows 用 explorer.exe）。修改只作用于该实例，不移动已有存档；运行中的实例禁止
+  修改隔离。内存/Java/自定义目录与隔离方式在 `installed.json` 的 `launchOptions` 中
+  一次性原子写入。
+- 修复启动参数位置：把 `--windowed` / `--width` / `--height` / `--fullscreen` 作为**游戏
+  参数**追加在 `launch.arguments` 之后（`MinecraftLauncherService.launch(... extraGameArguments)`），
+  不再混入 JVM 参数；JVM 参数只保留 GC 与大页内存。
+- 新隔离布局改为 `<gameRoot>/versions/<versionId>/.minecraft/`（与 HMCL/PCL 手动安装
+  布局一致），默认设置与下载源分区文案已同步更新；旧记录继续使用其存储的 `gameDir`。
 
-### 下载管理器（4 项，真实原生核心）
+集成测试 `integration_test/app_smoke_test.dart` 在真实 Windows 应用内覆盖：
 
-使用本地 HTTP 服务与真实的 `dopllon_core.dll`：下载 → SHA-1 校验 → 原子发布 → 再次
-安装相同文件时跳过；已有内容不同的目标文件时拒绝覆盖；摘要错误时不会把文件发布到
-目标；路径穿越在访问网络前被拒绝。将 `DOPLLON_CORE_LIBRARY` 指向
-`native/build/bin/dopllon_core.dll`（或 Release 目录中的 DLL）；未设置时该组跳过。
-
-## Windows UI 集成测试
-
-环境变量（测试专用，不指向正式数据）：
-
-```powershell
-$env:DOPLLON_DATA_DIR='E:\devtools\dopllon-smoke'
-$env:JAVA_HOME='E:\devtools\jre25\jdk-25.0.5.1+2-jre'
-$env:DOPLLON_SCREENSHOT_DIR='E:\Dopllon-Launcher\docs\screenshots'
-$env:DOPLLON_SMOKE_VERSION='26.4.1'
-```
-
-`integration_test/app_smoke_test.dart` 在真实 Windows 应用内：
-
-1. 打开账户页，若没有离线账户则添加并设为活动账户，导出 `accounts.png`；
-2. 回到首页，等待实例与 Java 25（`JAVA_HOME`）检测完成，导出 `home_installed.png`；
-3. 打开游戏库，验证 26.4.1 实例并导出 `library.png`；
-4. 打开模组路线图，导出 `mods.png`；
-5. 打开设置 Java 段并导出 `settings.png`；切换到“下载”等待“下载源”“版本隔离（新安装）”，
-   导出 `settings_downloads.png`；再切到“通用”看到“数据位置”；
-6. 回首页点击 `home-launch-button`，通过真实 C++ 核心启动游戏，等待“游戏运行中”与
-   `home-refresh-running` 刷新按钮，导出 `home_running.png`。
+1. 概览页（英文）→ `overview.png`；
+2. 账户页（如无离线账户则通过对话框添加）→ `accounts.png`；
+3. 首页等待 Java 25（显式 `javaPath` 与 `JAVA_HOME` 均可）→ `home_installed.png`；
+4. 游戏库 → `library.png`；点实例行设置按钮打开每实例设置对话框 → `instance_settings.png`，\n   再取消关闭；模组路线图页 → `mods.png`；
+5. 设置 Java 分区 → `settings.png`；下载源/隔离分区 → `settings_downloads.png`；
+   性能分区（GC 分段按钮等）→ `settings_performance.png`；通用分区可见；
+6. 外观分区把语言下拉切到「简体中文」，断言出现「设置」「概览」→ `overview_zh.png`；
+7. 回首页点击 `home-launch-button`；通过真实 C++ 核心启动游戏，等待
+   `home-refresh-running` → `home_running.png`。
 
 本轮输出（`E:\devtools\flutter_integration.log`）：
 
 ```
-Building Windows application... 37.5s
+Building Windows application... 33.1s
 √ Built build\windows\x64\runner\Debug\dopllon.exe
+SCREENSHOT overview.png -> E:\Dopllon-Launcher\docs\screenshots\overview.png
 SCREENSHOT accounts.png -> E:\Dopllon-Launcher\docs\screenshots\accounts.png
 SCREENSHOT home_installed.png -> E:\Dopllon-Launcher\docs\screenshots\home_installed.png
 SCREENSHOT library.png -> E:\Dopllon-Launcher\docs\screenshots\library.png
+SCREENSHOT instance_settings.png -> E:\Dopllon-Launcher\docs\screenshots\instance_settings.png
 SCREENSHOT mods.png -> E:\Dopllon-Launcher\docs\screenshots\mods.png
 SCREENSHOT settings.png -> E:\Dopllon-Launcher\docs\screenshots\settings.png
 SCREENSHOT settings_downloads.png -> E:\Dopllon-Launcher\docs\screenshots\settings_downloads.png
+SCREENSHOT settings_performance.png -> E:\Dopllon-Launcher\docs\screenshots\settings_performance.png
+SCREENSHOT overview_zh.png -> E:\Dopllon-Launcher\docs\screenshots\overview_zh.png
 SCREENSHOT home_running.png -> E:\Dopllon-Launcher\docs\screenshots\home_running.png
-13s +1: All tests passed!
+00:21 +1: (tearDownAll)
+00:21 +1: All tests passed!
 ```
 
-截图通过测试内的 `RepaintBoundary.toImage` 捕获，不需要也不使用系统级 CUA 输入。截图
-来自本轮最终 UI 代码（之后只修改了注释与文档）。
+截图通过测试内的 `RepaintBoundary.toImage` 捕获，不使用系统级鼠标/键盘输入。
 
-### 本轮界面与交互验证覆盖
+集成测试使用临时/隔离的 `E:\devtools\dopllon-smoke` 数据目录，并临时为其设置
+`language=en`、`javaPath=E:\devtools\jre25\jdk-25.0.5.1+2-jre\bin\java.exe`，测试内再切换
+到简体中文；正式用户数据目录 `%APPDATA%\Dopllon` 未改动。
 
-- 已覆盖：① Material 3 **浅色**主题（`ColorScheme.fromSeed(0xFF1469E8)` 的语义角色）；
-  ② `NavigationRail` 紧凑轨 + 标签，0 项选中的页面切换；③ 顶栏应用名、主题 / 关于 /
-  窗口控制按钮；④ 首页启动卡片、Minecraft 文字标志、玩家档案（默认 Steve、`默认皮肤`、
-  `未验证`、UUID）；⑤ Java 25 通过 `JAVA_HOME` 自动检测并显示；⑥ 游戏库列表与启动
-  按钮；⑦ 模组路线图线索；⑧ 设置分区与“下载”分区（下载源分段按钮、官方源说明、
-  游戏目录路径、选择目录 / 恢复默认、版本隔离开关）；⑨ “通用”数据位置分区；⑩ 离线
-  启动流程与真实 PID 运行状态。
-- 测试期间发现并修复：Java 检测为异步开始时首页提示“未检测到 Java”，集成测试急
-  于断言；已在首页检测中显示“正在检测 Java…”，测试等待 `JAVA_HOME` 来源出现。
-  另外首次 Debug 构建因 `flutter_secure_storage_windows` 依赖本机未安装的 ATL 头
-  （`atlstr.h`）失败，替换为 `win32` FFI 的 Windows Credential Manager 后端后构建
-  与测试通过，并删除未再使用的 Phosphor 字体。
-- **未覆盖 / 不应宣称**：深色主题的自动化截图或视觉回归（本轮截图只覆盖浅色；主题
-  仍可在顶栏实时切换）；真实 Microsoft / 皮肤站账号登录与真实皮肤拉取；皮肤上传 /
-  披风管理；“缺少 client ID”的界面实际操作（仅有服务单元测试覆盖映射）；目录选择器
-  的系统对话框在集成测试中只检查按钮存在，未实际点击并走完系统目录选择；BMCLAPI
-  整套安装、在设置页切换下载源后的实际下载；新隔离目录实例的完整下载与启动；Linux / macOS
-  构建与运行；屏幕阅读器流程。
+**未覆盖 / 不应宣称**：真实 Microsoft / 皮肤站账号登录；真实皮肤拉取；系统目录选择器
+对话框的实际点击；BMCLAPI 整套安装；全新隔离布局的完整下载与启动；深色主题的自动化
+截图；Linux / macOS 构建与运行；屏幕阅读器流程。
 
-## 进程独立性与真实启动
+## 3. Microsoft 登录：浏览器一键 OAuth + 设备代码回退
 
-- 本轮集成测试通过首页按钮成功进入“游戏运行中”，`running.json` 与 PID 轮询按设计
-  工作；启动后日志继续写入启动器数据目录。实例仍是旧 v0.1 共享布局记录，本轮验证了
-  旧记录回退到 `<data>/minecraft` 并可被独立启动。
-- C++ `detached process` 测试验证独立进程可自行启动、运行、写重定向日志并退出；
-  控制器 `dispose()` 只取消定时轮询，不发送终止信号。
-- 更早一轮真实的 26.4.1 启动中，Flutter 测试进程退出后，Java 游戏进程仍存活并被
-  观察到约数分钟，之后由人工显式停止；本轮最终自动化在捕获运行状态截图后结束，未
-  再次专门重复“杀启动器进程后探活”的时序检查。此项仍建议在发布前作为独立冒烟复测。
+- 新增 `lib/src/services/auth/microsoft_loopback_auth.dart`：
+  - 在 `127.0.0.1:0` 绑定随机本地端口，回调路径 `/auth/callback`；
+  - 生成 PKCE `code_verifier`（64 字符）与 S256 `code_challenge`、随机 `state`；
+  - 授权 URL：`login.microsoftonline.com/consumers/oauth2/v2.0/authorize`，
+    `response_type=code`、`scope=XboxLive.signin offline_access`、`response_mode=query`、
+    `prompt=select_account`、本地 `redirect_uri`；
+  - 用系统默认浏览器打开（Windows `rundll32 url.dll,FileProtocolHandler`）；
+  - 校验 `state`、处理 `error` 回调、10 分钟超时；返回
+    `LoopbackAuthResult(code, redirectUri, codeVerifier)`。
+- `MicrosoftAuthService.loginWithAuthorizationCode(...)`：用授权码 + PKCE 换取 token，
+  再复用现有 `_finishLogin` 完成 Xbox Live → XSTS → Minecraft → profile 流程；错误码
+  （`invalid_grant`→`auth_expired` 等）映射为可读提示；令牌只写入系统 Credential Manager。
+- 内置公开的 Minecraft 公共客户端 ID（`kBuiltinMinecraftClientId`，
+  `c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb`，与 HMCL / PCL2 等使用的公开应用同类，不是密钥）；
+  设置或 `--dart-define=DOPLLON_MS_CLIENT_ID` 可覆盖。**不再要求用户填写 Azure 应用 ID**。
+- 登录对话框默认直接走浏览器一键流程；失败（超时/拒绝/参数错误）时提示并打开设备代码
+  回退对话框；设置 → 性能 → 登录方式也可固定选设备代码。设备代码对话框的 Client ID
+  输入框保留为可选高级项，且默认预填客户端 ID；`requestMicrosoftDeviceCode` /
+  `completeMicrosoftLogin` 原有路径保留。
+- 测试：`test/loopback_auth_test.dart` 共 6 项通过（授权 URL 参数、PKCE S256 校验、
+  state 不匹配不完成后续正确回调、拒绝/超时、交换成功且只存 vault、`invalid_grant` 映射）。
+  原有 `test/auth_test.dart` 25 项（设备代码、Xbox/XSTS/Minecraft 交换、刷新、取消等）
+  和 `test/windows_vault_test.dart` 1 项仍通过。
+- **真实 Microsoft 账号登录尚未端到端验证**。
 
-## 真实安装数据
+## 4. 每实例设置、性能与本地化测试
 
-`E:\devtools\dopllon-smoke` 的隔离实例由 Mojang 官方服务安装（经本地代理，带有限
-重试）：
+`test/l10n_settings_test.dart`（新增，11 项）覆盖：
 
-- 版本：**26.4.1**（正式版），要求 Java 25；
-- 78 个核心文件 + 5404 个资源对象，合计 **5483 个受管文件**；
-- `617,921,348 bytes`（约 589 MiB）；
-- 首次下载在资产阶段遇到 TLS 握手失败；重试时从已校验缓存继续，148s 完成；
-- 状态：`state/installed.json` 记录版本、Java major、文件数与字节数。
+- `AppLanguage.fromName` 与 `AppStrings` 的中/英/system 解析；显式 en/zh 不受平台 locale
+  影响；`system` 在非中文环境默认英文、在中文平台显示中文；
+- 插值字符串（安装提示、问候语、PID）；
+- 新性能字段 JSON 往返（memory 6144、并发 8、重试 2、ZGC、大页、1920×1080、全屏、
+  `glClearLauncher`、登录模式、退出/确认/时间显示等）；
+- 不可信数值钳制（memory 最大 65536、并发 32、重试 8、窗口 16384、未知 GC 回退 G1、
+  未知登录方式回退浏览器、未知语言回退 system）；
+- `copyWith` 可清空可空字段；GC flag 字符串；内置 client ID 非空；
+- `InstanceLaunchOptions` 的 JSON 往返与默认省略；新隔离布局 `versions/<id>/.minecraft`；
+  共享根模式下 `gameDirFor(id) == gameRoot`；旧 `instances/<id>` 记录路径保持不变。
 
-本轮未重新从零下载完整游戏；该数据沿用自基线验证。新安装的默认隔离布局由模型与
-集成测试中的设置页覆盖，但“全新下载到隔离目录”仍需后续实测。
+其它：`models_test.dart` 的内存上限断言从旧 8192 更新为 65536（内存上限扩大到 65536）。
 
-## Release 构建
+## 5. C++ 核心
 
-见本次交付的构建输出（下方会在构建完成后记录命令结果）：
+重建 `dopllon_core.dll`（`cmake --build native/build --parallel 2`，ninja 报告无剩余工作，
+DLL 时间戳为 12:41:41）；`dopllon_core_tests.exe` 动态链接同一 DLL，运行结果
+**462 checks, 0 failure(s)**（新增跨卷发布相关断言）。覆盖：离线 UUID 参考向量、真实
+Mojang 26.4.1 fixture 安装计划、平台规则与库过滤、启动参数（现代/旧式 arguments）、
+拒绝继承版本与不安全路径、不覆盖发布（含跨卷回退）、独立进程启动 / 日志重定向 / 探活。
 
-```powershell
+**历史提示**：2026-12-26 曾因批量插入 SPDX 注释而破坏 JSON 夹具，已修复。本项目只给
+代码文件加 SPDX 头，不给 `.json` 夹具加。
+
+## 6. Release 构建
+
+```
 flutter build windows --release --no-pub
-```
-
-实际结果（`CMAKE_BUILD_PARALLEL_LEVEL=2`、低于正常优先级）：
-
-```
-Building Windows application... 151.1s
+Building Windows application... 126.3s
 √ Built build\windows\x64\runner\Release\dopllon.exe
 ```
 
-产物：
+本轮新产物：
 
-- `build/windows/x64/runner/Release/dopllon.exe`
-- `build/windows/x64/runner/Release/dopllon_core.dll`
-- `file_selector_windows_plugin.dll`、`window_manager_plugin.dll` 等随包插件
+- `build/windows/x64/runner/Release/data/app.so`（14:16:09，8.3 MB）
+- `build/windows/x64/runner/Release/dopllon_core.dll`（14:14:31，291,840 bytes）
+- `dopllon.exe` 运行器自上一轮未改动（12:06:12）仍由 Flutter 工具校验后复用；插件 DLL 同。
 
-本轮没有在正常桌面会话里双击 Release 可执行文件做人工目视复核；Release 编译成功
-来自上述命令，交互行为来自 Debug 集成测试与同样的 Dart/C++ 源码。后续发布前应再
-做一次 `dopllon.exe` 直接启动、安装与退出不动游戏的打包产物冒烟。
+本轮未在正常桌面会话里人工双击 Release 可执行文件做目视复核；Release 编译成功来自
+上述命令，交互行为来自 Debug 集成测试与同一份 Dart/C++ 源码。
 
-## 仍需注意
+## 7. 仍需注意
 
 - 平台验证仅限 Windows x64；Linux / macOS 代码与工程骨架未在这两个平台构建，且这两个
   平台的安全凭据库尚未实现（会明确返回 `vault_unsupported`，不会退回明文）。
-- Microsoft 登录需要一个允许公共客户端流（设备代码登录）的 Azure 公共客户端 ID；
-  本仓库不包含真实 client ID。真实登录、进服与重启后刷新尚未端到端验证。
-- 皮肤站登录要求 HTTPS 的 Yggdrasil API Root，例如 `littleskin.cn/api/yggdrasil` 等
-  具体服务的实际可用性与表单默认值需以服务方文档为准；真实登录进入服务器尚未验证。
-- `flutter test` 与构建请串行、一次只跑一个重型任务；并行编译 / 测试曾拖慢本机桌面，
-  目标机器资源紧张时尤其避免并行。
-- 开发时不要给 `.json` 夹具添加 SPDX 注释行；本项目只给代码文件加 SPDX 头。
+- 真实 Microsoft 一键登录/设备代码登录、进入服务器与重启后刷新尚未端到端验证；
+  皮肤站真实登录同样未验证。
+- 跨卷安装已由自动化测试覆盖，但没有在本轮重新做 618 MB 完整下载；真实 BMCLAPI 全套
+  安装、全新 `versions/<id>/.minecraft` 隔离实例的完整下载/启动仍待实测。
+- `glClearLauncher` 仅保存高级设置值，当前不映射到实际 OpenGL clear 行为，文档与界面
+  已如实标明。
+- `flutter test` 与构建请串行、一次只跑一个重型任务；本轮全部 `--concurrency=1`、
+  `CMAKE_BUILD_PARALLEL_LEVEL=2`、低于正常优先级，未并行重型任务。

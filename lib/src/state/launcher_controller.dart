@@ -16,6 +16,7 @@ import '../models/models.dart';
 import '../services/download_manager.dart';
 import '../services/auth/auth_models.dart';
 import '../services/auth/microsoft_auth_service.dart';
+import '../services/auth/microsoft_loopback_auth.dart';
 import '../services/auth/yggdrasil_auth_service.dart';
 import '../services/java_detector.dart';
 import '../services/minecraft_installer.dart';
@@ -109,11 +110,21 @@ class LauncherController extends ChangeNotifier {
 
   /// Base directory used by the next game install.
   String get gameDirectory =>
-      p.normalize(p.absolute(_settings.gameDirectory ?? paths.legacyGameRoot));
+      p.normalize(p.absolute(_settings.gameDirectory ?? paths.defaultGameRoot));
 
-  /// Non-empty when Microsoft login has a public client ID available.
-  String get microsoftClientId =>
-      (_settings.microsoftClientId ?? kDefaultMicrosoftClientId).trim();
+  /// Non-empty when Microsoft login has a public client ID available. An
+  /// explicit setting wins; otherwise a build-time define; otherwise the
+  /// widely used public Minecraft launcher client ID (not a secret).
+  String get microsoftClientId {
+    final override = _settings.microsoftClientId?.trim() ?? '';
+    if (override.isNotEmpty) {
+      return override;
+    }
+    if (kDefaultMicrosoftClientId.trim().isNotEmpty) {
+      return kDefaultMicrosoftClientId.trim();
+    }
+    return kBuiltinMinecraftClientId;
+  }
 
   VersionSummary? get targetVersion {
     final manifest = _manifest;
@@ -171,6 +182,7 @@ class LauncherController extends ChangeNotifier {
       _startupError = '启动器状态加载失败：${describeError(error)}';
     }
     _initializing = false;
+    _applyDownloadTuning();
     _notify();
     if (_startupError == null) {
       unawaited(refreshVersions());
@@ -292,6 +304,208 @@ class LauncherController extends ChangeNotifier {
     await _updateSettings(_settings.copyWith(isolateVersions: value));
   }
 
+  Future<void> setLanguage(AppLanguage language) async {
+    await _updateSettings(_settings.copyWith(language: language));
+  }
+
+  Future<void> setMaxDownloadConcurrency(int value) async {
+    await _updateSettings(
+      _settings.copyWith(maxDownloadConcurrency: value.clamp(1, 32)),
+    );
+    _applyDownloadTuning();
+  }
+
+  Future<void> setDownloadRetries(int value) async {
+    await _updateSettings(
+      _settings.copyWith(downloadRetries: value.clamp(0, 8)),
+    );
+    _applyDownloadTuning();
+  }
+
+  Future<void> setGcProfile(GcProfile profile) async {
+    await _updateSettings(_settings.copyWith(jvmGc: profile));
+  }
+
+  Future<void> setJvmHugePages(bool value) async {
+    await _updateSettings(_settings.copyWith(jvmHugePages: value));
+  }
+
+  Future<void> setGameWindowSize({int? width, int? height}) async {
+    await _updateSettings(
+      _settings.copyWith(maxGameWidth: width, maxGameHeight: height),
+    );
+  }
+
+  Future<void> setFullscreen(bool value) async {
+    await _updateSettings(_settings.copyWith(fullscreen: value));
+  }
+
+  Future<void> setGlClearLauncher(String? value) async {
+    final trimmed = value?.trim() ?? '';
+    await _updateSettings(
+      _settings.copyWith(glClearLauncher: trimmed.isEmpty ? null : trimmed),
+    );
+  }
+
+  Future<void> setLoginMode(LoginMode mode) async {
+    await _updateSettings(_settings.copyWith(loginMode: mode));
+  }
+
+  Future<void> setNotifyOnGameExit(bool value) async {
+    await _updateSettings(_settings.copyWith(notifyOnGameExit: value));
+  }
+
+  Future<void> setConfirmBeforeLaunch(bool value) async {
+    await _updateSettings(_settings.copyWith(confirmBeforeLaunch: value));
+  }
+
+  Future<void> setShowDateTimeInLogList(bool value) async {
+    await _updateSettings(_settings.copyWith(showDateTimeInLogList: value));
+  }
+
+  /// Applies the live download tuning to the shared DownloadManager before
+  /// the next batch; it takes effect immediately, without reinstalling.
+  void _applyDownloadTuning() {
+    downloadManager.retryAttempts = _settings.downloadRetries + 1;
+    downloadManager.maxConcurrency = _settings.maxDownloadConcurrency;
+  }
+
+  /// Updates per-instance launch options and persists `installed.json`.
+  /// Passing [isolated] and [gameDir] together applies all changes in a single
+  /// atomic store write so memory/Java edits can never be dropped.
+  Future<void> updateInstanceOptions(
+    String versionId,
+    InstanceLaunchOptions options, {
+    bool? isolated,
+    String? gameDir,
+  }) async {
+    if (_busy) {
+      throw LauncherException('正在安装游戏，请等待完成后再修改实例设置');
+    }
+    if (_running?.instanceId == versionId &&
+        isolated != null &&
+        isolated !=
+            _installed
+                .firstWhere(
+                  (item) => item.versionId == versionId,
+                  orElse: () => throw LauncherException('找不到已安装的实例：$versionId'),
+                )
+                .isolated) {
+      throw LauncherException('这个实例正在运行，退出后再修改隔离方式');
+    }
+    final index = _installed.indexWhere((item) => item.versionId == versionId);
+    if (index < 0) {
+      throw LauncherException('找不到已安装的实例：$versionId');
+    }
+    final previous = _installed;
+    final next = [..._installed];
+    var updated = previous[index].copyWith(launchOptions: options);
+    if (isolated != null) {
+      updated = updated.copyWith(isolated: isolated);
+    }
+    if (gameDir != null) {
+      updated = updated.copyWith(gameDir: p.normalize(p.absolute(gameDir)));
+    }
+    next[index] = updated;
+    _installed = next;
+    _notify();
+    try {
+      await store.saveInstalled(next);
+    } catch (error) {
+      _installed = previous;
+      _notify();
+      throw LauncherException('保存实例设置失败：${describeError(error)}');
+    }
+  }
+
+  /// Changes the isolation mode recorded for one installed instance. Existing
+  /// game files are never moved: only the working directory recorded for
+  /// future launches is adjusted. When the instance is running, the change is
+  /// rejected to avoid switching directories under a live process.
+  Future<void> updateInstanceIsolation(
+    String versionId, {
+    required bool isolated,
+    required String gameDir,
+  }) async {
+    if (_busy) {
+      throw LauncherException('正在安装游戏，请等待完成后再修改实例设置');
+    }
+    if (_running?.instanceId == versionId) {
+      throw LauncherException('这个实例正在运行，退出后再修改隔离方式');
+    }
+    final index = _installed.indexWhere((item) => item.versionId == versionId);
+    if (index < 0) {
+      throw LauncherException('找不到已安装的实例：$versionId');
+    }
+    final previous = _installed;
+    final next = [..._installed];
+    next[index] = previous[index].copyWith(
+      isolated: isolated,
+      gameDir: p.normalize(p.absolute(gameDir)),
+    );
+    _installed = next;
+    _notify();
+    try {
+      await store.saveInstalled(next);
+    } catch (error) {
+      _installed = previous;
+      _notify();
+      throw LauncherException('保存实例设置失败：${describeError(error)}');
+    }
+  }
+
+  /// Sets or clears the custom game directory for one instance. Existing
+  /// saves are never moved; only the working directory used by future runs
+  /// changes. `isolated` is set to `false` when a custom directory is given
+  /// and back to `true` when cleared.
+  Future<void> setInstanceGameDirectory(String versionId, String? input) async {
+    final instance = _installed.firstWhere(
+      (item) => item.versionId == versionId,
+      orElse: () => throw LauncherException('找不到已安装的实例：$versionId'),
+    );
+    final trimmed = input?.trim() ?? '';
+    String? normalized;
+    if (trimmed.isNotEmpty) {
+      normalized = p.normalize(p.absolute(trimmed));
+      final type = await FileSystemEntity.type(normalized);
+      if (type == FileSystemEntityType.file ||
+          type == FileSystemEntityType.link) {
+        throw LauncherException('这个路径是一个文件，请选择一个目录');
+      }
+      try {
+        await Directory(normalized).create(recursive: true);
+      } on FileSystemException catch (error) {
+        throw LauncherException('无法使用这个目录：${error.message}');
+      }
+    }
+    final options = InstanceLaunchOptions(
+      memoryMb: instance.launchOptions.memoryMb,
+      javaPath: instance.launchOptions.javaPath,
+      gameDirectory: normalized,
+    );
+    await updateInstanceOptions(versionId, options);
+  }
+
+  /// Resolves the effective working directory for an instance: explicit
+  /// per-instance override, then its recorded install path, then the computed
+  /// layout from the recorded mode.
+  String resolvedGameDir(InstalledInstance instance, {String? legacyBase}) {
+    final override = instance.launchOptions.gameDirectory;
+    if (override != null && override.trim().isNotEmpty) {
+      return p.normalize(p.absolute(override.trim()));
+    }
+    final layout = GamePaths(
+      gameRoot: instance.gameRoot.isEmpty
+          ? paths.legacyGameRoot
+          : instance.gameRoot,
+      isolated: instance.isolated,
+      isolatedBase: legacyBase,
+    );
+    return instance.gameDir.isNotEmpty
+        ? p.normalize(p.absolute(instance.gameDir))
+        : p.normalize(p.absolute(layout.gameDirFor(instance.versionId)));
+  }
+
   Future<void> setMicrosoftClientId(String? input) async {
     final trimmed = input?.trim() ?? '';
     await _updateSettings(
@@ -301,7 +515,7 @@ class LauncherController extends ChangeNotifier {
 
   Future<void> setMemoryMb(int memoryMb) async {
     await _updateSettings(
-      _settings.copyWith(memoryMb: memoryMb.clamp(512, 8192)),
+      _settings.copyWith(memoryMb: memoryMb.clamp(512, 65536)),
     );
   }
 
@@ -514,6 +728,41 @@ class LauncherController extends ChangeNotifier {
     return account;
   }
 
+  /// One-click browser login (the default): opens the system browser to
+  /// Microsoft's login page and receives the redirect on a loopback listener.
+  /// Falls back to the device-code flow in the dialog when a loopback
+  /// redirect is not possible.
+  MicrosoftLoopbackAuth? _loopbackAuth;
+
+  Future<AccountRecord> signInMicrosoftWithBrowser({
+    bool Function()? isCancelled,
+    void Function(String status)? onStatus,
+  }) async {
+    final clientId = microsoftClientId;
+    if (clientId.isEmpty) {
+      throw LauncherException(
+        '尚未配置 Microsoft 应用 ID。请填写 Azure 公共客户端 ID 后再登录。',
+        code: 'microsoft_client_id_missing',
+      );
+    }
+    _loopbackAuth ??= MicrosoftLoopbackAuth();
+    onStatus?.call('正在打开 Microsoft 登录页面…');
+    final result = await _loopbackAuth!.authorize(clientId: clientId);
+    if (isCancelled?.call() ?? false) {
+      throw LauncherException('已取消 Microsoft 登录', code: 'auth_cancelled');
+    }
+    final account = await microsoftAuth.loginWithAuthorizationCode(
+      clientId: clientId,
+      code: result.code,
+      redirectUri: result.redirectUri,
+      codeVerifier: result.codeVerifier,
+      isCancelled: isCancelled,
+      onStatus: onStatus,
+    );
+    await _saveAuthenticatedAccount(account);
+    return account;
+  }
+
   Future<AccountRecord> signInYggdrasil({
     required String apiRoot,
     required String username,
@@ -581,6 +830,7 @@ class LauncherController extends ChangeNotifier {
         gameRoot: gameDirectory,
         isolateVersions: _settings.isolateVersions,
         source: _settings.downloadSource,
+        concurrency: _settings.maxDownloadConcurrency,
       );
       final next = [
         ..._installed.where((item) => item.versionId != instance.versionId),
@@ -662,7 +912,7 @@ class LauncherController extends ChangeNotifier {
     if (account == null) {
       throw LauncherException('还没有可用的账户。请先在“账户”页添加一个离线账户。', code: 'no_account');
     }
-    final java = javaForMajor(instance.javaMajor);
+    final java = _javaForInstance(instance);
     if (java == null) {
       throw LauncherException(
         '未检测到可用于该版本的 Java ${instance.javaMajor}。'
@@ -699,12 +949,31 @@ class LauncherController extends ChangeNotifier {
           credentials = await yggdrasilAuth.credentialsForLaunch(account);
           break;
       }
+      final instanceJava = _javaForInstance(instance) ?? java;
+      final launchJvmArgs = <String>[
+        _settings.jvmGc.flag,
+        if (_settings.jvmHugePages) '-XX:+UseLargePages',
+      ];
+      final extraGameArguments = <String>[
+        if (_settings.maxGameWidth != null) '--windowed',
+        if (_settings.maxGameWidth != null) '--width=${_settings.maxGameWidth}',
+        if (_settings.maxGameHeight != null)
+          '--height=${_settings.maxGameHeight}',
+        if (_settings.fullscreen) '--fullscreen',
+      ];
       final outcome = await launcher.launch(
         instance: instance,
         account: account,
-        java: java,
-        memoryMb: _settings.memoryMb,
-        credentials: credentials,
+        java: instanceJava,
+        memoryMb: instance.launchOptions.memoryMb ?? _settings.memoryMb,
+        credentials: LaunchCredentials(
+          accessToken: credentials.accessToken,
+          userType: credentials.userType,
+          xuid: credentials.xuid,
+          jvmArgs: [...credentials.jvmArgs, ...launchJvmArgs],
+        ),
+        gameDirectoryOverride: instance.launchOptions.gameDirectory,
+        extraGameArguments: extraGameArguments,
       );
       _running = outcome.running;
       _installProgress = null;
@@ -734,6 +1003,25 @@ class LauncherController extends ChangeNotifier {
       _launching = false;
       _notify();
     }
+  }
+
+  /// Picks the Java runtime for one instance: explicit per-instance path,
+  /// then the user's global configured Java, then auto-match by major version.
+  JavaRuntime? _javaForInstance(
+    InstalledInstance instance, {
+    JavaRuntime? fallback,
+  }) {
+    final explicit = instance.launchOptions.javaPath;
+    if (explicit != null && explicit.trim().isNotEmpty) {
+      final normalized = p.normalize(p.absolute(explicit.trim()));
+      for (final runtime in _javaRuntimes) {
+        if (p.normalize(runtime.executablePath).toLowerCase() ==
+            normalized.toLowerCase()) {
+          return runtime;
+        }
+      }
+    }
+    return configuredRuntime ?? javaForMajor(instance.javaMajor) ?? fallback;
   }
 
   Future<void> refreshRunningState() async {
@@ -801,6 +1089,7 @@ class LauncherController extends ChangeNotifier {
       _notify();
       throw LauncherException('保存设置失败：${describeError(error)}');
     }
+    _applyDownloadTuning();
   }
 
   bool _samePath(String left, String right) {

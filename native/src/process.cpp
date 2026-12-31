@@ -422,19 +422,47 @@ Json publish_new_file_impl(const std::string& source,
     }
   }
 
-  if (MoveFileExW(sourcePath.c_str(), destinationPath.c_str(), 0) == 0) {
-    const DWORD code = GetLastError();
-    if (code == ERROR_ALREADY_EXISTS || code == ERROR_FILE_EXISTS) {
+  // MOVEFILE_WRITE_THROUGH flushes the rename before returning. No REPLACE_EXISTING
+  // flag is ever passed: a destination that appears concurrently makes the
+  // rename fail with ERROR_ALREADY_EXISTS instead of being overwritten.
+  if (MoveFileExW(sourcePath.c_str(), destinationPath.c_str(),
+                  MOVEFILE_WRITE_THROUGH) != 0) {
+    return Json{{"ok", true}, {"path", destination}};
+  }
+  const DWORD moveError = GetLastError();
+  if (moveError == ERROR_ALREADY_EXISTS || moveError == ERROR_FILE_EXISTS) {
+    throw CoreError("destination_exists",
+                    "destination already exists; refusing to overwrite it");
+  }
+  if (moveError == ERROR_FILE_NOT_FOUND || moveError == ERROR_PATH_NOT_FOUND) {
+    throw CoreError("source_not_found", "source file does not exist");
+  }
+  // The caller may have created the staging file on another volume (%TEMP%
+  // on C:, game root on E:). MoveFileExW cannot rename across volumes, so copy
+  // into the destination with fail-if-exists (CopyFileW never overwrites when
+  // failIfExists=TRUE), flush and only then consume the staging file. The
+  // destination is created atomically: a concurrent writer either wins or
+  // loses with ERROR_FILE_EXISTS; no bytes of an existing file are replaced.
+  if (moveError == ERROR_NOT_SAME_DEVICE) {
+    if (CopyFileW(sourcePath.c_str(), destinationPath.c_str(), TRUE) != 0) {
+      DeleteFileW(sourcePath.c_str());
+      return Json{{"ok", true}, {"path", destination}};
+    }
+    const DWORD copyError = GetLastError();
+    if (copyError == ERROR_FILE_EXISTS || copyError == ERROR_ALREADY_EXISTS) {
       throw CoreError("destination_exists",
                       "destination already exists; refusing to overwrite it");
     }
-    if (code == ERROR_FILE_NOT_FOUND || code == ERROR_PATH_NOT_FOUND) {
+    if (copyError == ERROR_FILE_NOT_FOUND ||
+        copyError == ERROR_PATH_NOT_FOUND) {
       throw CoreError("source_not_found", "source file does not exist");
     }
     throw CoreError("publish_failed",
-                    "MoveFileExW failed: " + win32_error_message(code));
+                    "could not copy the new file across volumes: " +
+                        win32_error_message(copyError));
   }
-  return Json{{"ok", true}, {"path", destination}};
+  throw CoreError("publish_failed",
+                  "MoveFileExW failed: " + win32_error_message(moveError));
 }
 
 #else  // POSIX
@@ -552,25 +580,27 @@ Json publish_new_file_impl(const std::string& source,
     }
   }
 
+  // Fast path: a hard link is created only if the destination is absent.
   if (::link(source.c_str(), destination.c_str()) == 0) {
     (void)::unlink(source.c_str());
     return Json{{"ok", true}, {"path", destination}};
   }
-  if (errno == EEXIST) {
+  const int linkError = errno;
+  if (linkError == EEXIST) {
     throw CoreError("destination_exists",
                     "destination already exists; refusing to overwrite it");
   }
-  if (errno == EXDEV) {
-    throw CoreError("cross_device",
-                    "source and destination must be on the same filesystem");
-  }
-  if (errno != EPERM && errno != EOPNOTSUPP && errno != ENOSYS) {
+  if (linkError != EXDEV && linkError != EPERM &&
+      linkError != EOPNOTSUPP && linkError != ENOSYS) {
     throw CoreError("publish_failed",
                     std::string("could not publish the file: ") +
-                        std::strerror(errno));
+                        std::strerror(linkError));
   }
 
-  // Filesystems without hard links still get create-if-absent semantics.
+  // Filesystems without hard links and cross-filesystem staging still get
+  // create-if-absent semantics: O_EXCL creates the destination atomically, an
+  // existing destination makes the open fail with EEXIST, and the partially
+  // written new file is removed on error.
   const int input = ::open(source.c_str(), O_RDONLY);
   if (input < 0) {
     throw CoreError("source_not_found", "source file could not be opened");
@@ -589,6 +619,7 @@ Json publish_new_file_impl(const std::string& source,
                         std::strerror(code));
   }
   char buffer[64 * 1024];
+  bool copyFailed = false;
   for (;;) {
     const ssize_t count = ::read(input, buffer, sizeof(buffer));
     if (count == 0) {
@@ -598,6 +629,7 @@ Json publish_new_file_impl(const std::string& source,
       if (errno == EINTR) {
         continue;
       }
+      copyFailed = true;
       break;
     }
     ssize_t offset = 0;
@@ -605,19 +637,25 @@ Json publish_new_file_impl(const std::string& source,
       const ssize_t written =
           ::write(output, buffer + offset, static_cast<std::size_t>(count - offset));
       if (written < 0) {
+        if (errno == EINTR) {
+          continue;
+        }
+        copyFailed = true;
         break;
       }
       offset += written;
     }
-    if (offset != count) {
-      ::close(input);
-      ::close(output);
-      throw CoreError("publish_failed", "could not copy the new file");
+    if (copyFailed) {
+      break;
     }
   }
-  ::fsync(output);
+  const bool synced = ::fsync(output) == 0;
   ::close(output);
   ::close(input);
+  if (copyFailed || !synced) {
+    (void)::unlink(destination.c_str());
+    throw CoreError("publish_failed", "could not copy the new file");
+  }
   (void)::unlink(source.c_str());
   return Json{{"ok", true}, {"path", destination}};
 }

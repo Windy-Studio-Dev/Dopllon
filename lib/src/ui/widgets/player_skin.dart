@@ -8,33 +8,33 @@ import '../../models/models.dart';
 String accountKindLabel(AccountKind kind) {
   switch (kind) {
     case AccountKind.offline:
-      return '离线账户';
+      return 'Offline';
     case AccountKind.microsoft:
-      return 'Microsoft 账户';
+      return 'Microsoft';
     case AccountKind.skinSite:
-      return '皮肤站账户';
+      return 'Skin site';
   }
 }
 
 String accountVerificationLabel(AccountKind kind) {
   switch (kind) {
     case AccountKind.offline:
-      return '未验证';
+      return 'Unverified';
     case AccountKind.microsoft:
-      return 'Microsoft 已验证';
+      return 'Verified by Microsoft';
     case AccountKind.skinSite:
-      return '由皮肤站验证';
+      return 'Verified by skin site';
   }
 }
 
 String accountSkinLabel(AccountKind kind) {
   switch (kind) {
     case AccountKind.offline:
-      return '默认皮肤';
+      return 'Default skin';
     case AccountKind.microsoft:
-      return 'Mojang 皮肤';
+      return 'Mojang skin';
     case AccountKind.skinSite:
-      return '皮肤站角色';
+      return 'Skin site character';
   }
 }
 
@@ -114,7 +114,7 @@ class PlayerProfileInfo extends StatelessWidget {
                   ),
                 ),
               ),
-              TextButton(onPressed: onManage, child: const Text('管理')),
+              TextButton(onPressed: onManage, child: const Text('Manage')),
             ],
           ),
           Text(
