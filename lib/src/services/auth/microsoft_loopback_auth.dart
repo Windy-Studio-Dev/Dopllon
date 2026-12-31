@@ -116,7 +116,7 @@ class MicrosoftLoopbackAuth {
       throw ArgumentError('Microsoft client ID is required');
     }
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    final redirectUri = 'http://127.0.0.1:${server.port}$redirectPath';
+    final redirectUri = 'http://localhost:${server.port}$redirectPath';
     final pkce = _newPkce();
     final uri = Uri.parse(authorizeUrl).replace(
       queryParameters: <String, String>{

@@ -142,7 +142,7 @@ Material 3 标准组件，通用图标统一到 Material 图标体系，字体�
 
 - **离线账户**保持原有能力：玩家名、本地 UUID v3、多账户切换。界面与首页档案明确显示
   “离线账户”“未验证”，不把本地身份写成已通过 Mojang 验证。
-- **Microsoft 账户。** 默认是**浏览器一键登录**：在 `127.0.0.1` 随机端口开启本地回环
+- **Microsoft 账户。** 默认是**浏览器一键登录**：在 `localhost` 随机端口开启本地回环
   回调，以 OAuth 2.0 Authorization Code + PKCE（S256）+ 随机 `state` 打开系统浏览器；
   授权返回后依次交换 Xbox Live、XSTS 与 Minecraft 服务令牌，取得 Java 版档案。这一
   流程参考 HMCL / PCL2 等成熟启动器的做法，用户不需要复制或粘贴代码。设备代码流程

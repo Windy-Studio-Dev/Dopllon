@@ -65,7 +65,7 @@ Dopllon 目前聚焦 **Minecraft: Java Edition**：一键安装原版、实例�
 | 下载页 | ✅ 可用 | 独立“下载”导航页：完整版本列表、搜索与 全部/正式版/快照 筛选、版本数量、安装/已安装状态与直接启动；安装进度与错误在当前页显示。 |
 | 文件保护 | ✅ 可用 | 无论官方源还是镜像，已有文件只做只读校验，不匹配就停止并报告；新文件先验证 SHA-1，再原子发布到目标位置。 |
 | 进程隔离 | ✅ 可用 | 启动器关闭或崩溃不结束游戏；重新打开后按持久化 PID 识别运行中的游戏，并阻止重复安装/启动。 |
-| Microsoft 账户 | 🚧 服务与 UI 完成，待真实登录验证 | 默认**浏览器一键登录**（OAuth 2.0 Authorization Code + PKCE，本地回环回调 `http://127.0.0.1:<port>/`）；失败或可在设置中选择设备代码回退。内置公开的 Minecraft 公共客户端 ID（其 Microsoft 注册名是 **Prism Launcher**，登录页会显示该名称）；可在账户页的「Microsoft OAuth 客户端」填写自己注册的 Azure 客户端 ID，把显示名改成自己的应用。→ Xbox Live → XSTS → Minecraft 服务令牌链；令牌只存 Windows Credential Manager。回环、授权码交换、设备代码、Xbox/XSTS/Minecraft 交换与错误均用 Mock HTTP 单元测试覆盖。真实账号登录未验证。 |
+| Microsoft 账户 | 🚧 服务与 UI 完成，待真实登录验证 | 默认**浏览器一键登录**（OAuth 2.0 Authorization Code + PKCE，本地回环回调 `http://localhost:<port>/`）；失败或可在设置中选择设备代码回退。内置公开的 Minecraft 公共客户端 ID（其 Microsoft 注册名是 **Prism Launcher**，登录页会显示该名称）；可在账户页的「Microsoft OAuth 客户端」填写自己注册的 Azure 客户端 ID，把显示名改成自己的应用。→ Xbox Live → XSTS → Minecraft 服务令牌链；令牌只存 Windows Credential Manager。回环、授权码交换、设备代码、Xbox/XSTS/Minecraft 交换与错误均用 Mock HTTP 单元测试覆盖。真实账号登录未验证。 |
 | 皮肤站 / Yggdrasil 账户 | 🚧 服务与 UI 完成，待真实站点验证 | 支持皮肤站 API Root 登录、保存 token、获取 authlib-injector（官方元数据 + SHA-256 校验）并在启动时注入。登录错误/缓存/启动参数已用单元测试覆盖。尚未用真实皮肤站账号做端到端验证。 |
 | 下载源 | ✅ 设置与路由已验证 | 设置中可切换 Mojang 官方源与 BMCLAPI 镜像；设置页集成测试与 URL 重写单元测试通过。所有文件仍必须通过 Mojang 元数据中的 SHA-1 与大小校验；真实使用 BMCLAPI 完成整套安装仍待验证。 |
 | 游戏下载目录 | ✅ 目录选择已验证 | 可用系统目录选择器选择后续安装的游戏根目录，只改变之后的安装位置，不移动已有实例；设置页集成测试与路径单元测试通过。更改目录后的全新安装仍待真实验证。 |
@@ -123,7 +123,7 @@ Release 包位于 `build\windows\x64\runner\Release\`。
 `PATH`，或在 “x64 Native Tools Command Prompt for VS 2022” 中执行。
 
 Microsoft 账户默认使用**浏览器一键登录**：点“Microsoft 一键登录”后，启动器在本机
-`127.0.0.1` 的随机端口开启一次性回环 HTTP 回调，用 Authorization Code + PKCE 打开
+`localhost` 的随机端口开启一次性回环 HTTP 回调，用 Authorization Code + PKCE 打开
 系统浏览器；授权完成后自动换取 Xbox Live → XSTS → Minecraft 令牌并选中账户，无需
 复制或输入任何代码。这个做法与 HMCL / PCL2 等启动器一致。内置公开的 Minecraft
 公共客户端 ID（与 HMCL/PCL2 同款公开应用，不是密钥），开箱即可使用，**不需要**

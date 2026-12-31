@@ -50,7 +50,7 @@ URL 中的 `client_id=c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb`，与此前内置的
 即：这个公开客户端只注册了**根路径**回环回调。修复：
 
 - `MicrosoftLoopbackAuth.redirectPath` 默认值从 `/auth/callback` 改为 `/`，实际
-  `redirect_uri` 为 `http://127.0.0.1:<port>/`；授权码交换沿用同一 URI。
+  `redirect_uri` 为 `http://localhost:<port>/`；授权码交换沿用同一 URI。
 - 同步更新 `test/loopback_auth_test.dart`：新增断言 `result.redirectUri` 的 path 为 `/`，
   防止回归到 `/auth/callback`。
 - 真实令牌交换、Xbox Live → XSTS → Minecraft、vault 存储与刷新路径不变；**仍需真实账号

@@ -55,7 +55,7 @@ void main() {
         expect(opened!.queryParameters['code_challenge'], isNotEmpty);
         expect(opened!.queryParameters['scope'], contains('XboxLive.signin'));
         expect(result.code, 'auth-code-123');
-        expect(result.redirectUri, startsWith('http://127.0.0.1:'));
+        expect(result.redirectUri, startsWith('http://localhost:'));
         // The built-in public client is registered for the root callback
         // path; `/auth/callback` makes Microsoft answer invalid_request.
         expect(Uri.parse(result.redirectUri).path, '/');

@@ -194,7 +194,7 @@ Minecraft。当前里程碑只交付 Minecraft Java 原版的安装与启动。
 配置对象（直接请求会得到 404），因此 `DownloadSourceUrls.rewriteFor` 对
 `kind == 'loggingConfig'` 保留 Mojang 官方 HTTPS URL（仍按元数据 SHA-1 校验），
 其余核心文件照常走所选源；文件级 `rewrite` 逻辑不变。Microsoft 一键登录的内置公开
-客户端 ID 只注册了根路径回环回调（`http://127.0.0.1:<port>/`），`MicrosoftLoopbackAuth.redirectPath`
+客户端 ID 只注册了根路径回环回调（`http://localhost:<port>/`），`MicrosoftLoopbackAuth.redirectPath`
 的默认值因此是 `/`，此前 `/auth/callback` 会触发 Microsoft 的 `invalid_request`。
 
 ### 5.2 崩溃语义
