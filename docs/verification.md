@@ -1,8 +1,8 @@
 # 验证记录
 
-最近更新：2026-12-31（Asia/Shanghai）。记录 `v0.1.0` 基线上的 M1 第三轮改动：修复用户
+最近更新：2026-12-31（Asia/Shanghai）。记录 `v0.1.0` 基线上的 M1 第三/四轮改动：修复用户
 实测发现的 Microsoft 登录 `invalid_request`、BMCLAPI 下 log4j 配置 404、中英混合与
-界面审美反馈。第二轮（跨卷安装修复、性能设置、每实例设置、中英双语初版）的记录保留在
+界面审美反馈（第四轮按 HMCL / PCL2-CE 收敛为简洁白卡片 + 单一海蓝强调色）。第二轮（跨卷安装修复、性能设置、每实例设置、中英双语初版）的记录保留在
 提交历史与本文件的延续说明中。
 
 ## 环境
@@ -24,7 +24,7 @@
 | 下载器 / 原生核心集成测试 | 完整单元测试中的 `download_manager_test.dart` | **5 passed**（加载真实 `dopllon_core.dll`） |
 | 回环 OAuth 单元测试 | `loopback_auth_test.dart` | **6 passed**（4 回环 + 2 授权码交换） |
 | Windows UI 集成测试 | `flutter test integration_test\app_smoke_test.dart -d windows --reporter expanded` | **1 passed**；10 张截图；含真实启动游戏、每实例设置、中英文检查 |
-| Windows Release 构建 | `flutter build windows --release --no-pub` | **成功**（142.1 s；`app.so` 为 19:20 新产物） |
+| Windows Release 构建 | `flutter build windows --release --no-pub` | **成功**（146.4 s；`app.so` 为 19:52 新产物） |
 
 62 项 Dart 测试的构成：`models_test.dart` 9 项、`settings_source_test.dart` 5 项、
 `l10n_settings_test.dart` 11 项、`loopback_auth_test.dart` 6 项、`auth_test.dart` 25 项、
@@ -78,31 +78,37 @@ URL 中的 `client_id=c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb`，与此前内置的
 （测试总数 61 → 62）。这条 404 会让整个安装流程中止，修复后用户重新点击“重试安装”即可
 从已有已校验文件续装（未重新下载整套游戏做验证）。
 
-## 3. 界面再次重做（用户反馈“不太好看”）
+## 3. 界面重新收敛（参考 HMCL / PCL2-CE）
 
-- **删除与开始页重复的“概览”页**，导航只保留：开始游戏、游戏库、模组、账户、设置；
-  同时顺带修正了旧索引导致的 `onNavigate` 跳错页面的问题（账户管理/运行环境按钮）。
-- **新壳层**（`shell.dart`）：自绘 Material 3 品牌侧栏（Dopllon 徽标 + 名称 + 副标题、
-  全宽“安装新版本”按钮、带图标与选中胶囊的导航项、底部当前账户卡、主题/帮助按钮），
-  右侧是 44 px 的透明拖动条与窗口按钮；窄窗口（<1080 px）侧栏自动收缩为 82 px 图标栏。
-- **新主题**（`theme.dart`）：`ColorScheme.fromSeed` 改用 M3 的
-  `DynamicSchemeVariant.vibrant`（更鲜明的海蓝主色与蓝紫 tertiary）；标题层级放大加粗至
-  `displaySmall`；卡片统一 24 px 圆角、输入框 14 px、对话框 28 px；`PageBackdrop`
-  在主内容顶部做很轻的主题色晕染；卡片不再全部依赖灰底 `Card.outlined`。
-- **新开始页**（`home_page.dart`）：大面积的**蓝紫渐变启动主卡**（白色 Minecraft 文字
-  徽标、大号版本名、状态胶囊、半透明元信息胶囊、白色主按钮与下拉按钮、主卡内联的
-  进度/错误/Java 缺失提示）；下面按宽窗口并排（窄窗口单列）的**玩家卡片**（渐变皮肤
-  底板 + 圆角卡片 + 精简的小标签）与**运行环境卡片**（Java / 内存 / 游戏目录三行，
-  可点进对应设置分区）；再下面是带数量胶囊的已安装版本列表。空状态改为带 Minecraft
-  图标的提示卡。
-- **新实例行**（`minecraft_visuals.dart`）：圆角 tonal 卡片、图标底板、字号层级、
-  `当前` 胶囊、较小且弱化的元信息、重做后的播放按钮与实例设置按钮。
-- 以上截图全部由 `integration_test/app_smoke_test.dart` 在真实 Windows 应用内重新导出：
-  `home_installed.png` / `home_zh.png` / `accounts.png` / `library.png` /
-  `instance_settings.png` / `mods.png` / `settings.png` / `settings_downloads.png` /
-  `settings_performance.png` / `home_running.png`。旧 `overview.png`、`overview_zh.png`
-  随页面删除。
+用户反馈上一版“还是不好看、高光太多、颜色莫名”，并明确要求参考 HMCL 与 PCL2-CE。
+本轮查看了两项目的实际界面与源码（HMCL `MainPage` / `RootPage` 与 CSS；PCL2-CE
+`MainWindow.axaml` / `PageLaunchLeft.axaml` 与主题），沿用其设计习惯重新收敛：
 
+- **结构**：删除与开始页重复的“概览”；左侧 232 px **白色分组侧栏**（GAME / ACCOUNT /
+  LAUNCHER 三组小号文字分类、细线图标 38 px 行高、单一浅蓝 `primaryContainer` 选中态、
+  底部简单边框账户卡），另有“安装新版本”行；右侧 42 px 干净标题栏 + 纯 `surface`
+  背景。窄窗口（<1080 px）侧栏自动收缩为 76 px 图标轨。
+- **颜色**：去掉 vibrant 调色、蓝紫渐变、页面光晕、白色半透明高光胶囊。只有一个海蓝
+  强调色 `#1469E8`（`primary`、浅蓝 `primaryContainer #E3EEFF`）与中性灰蓝 surface
+  （`#F5F7FA`）、白卡片、`#DCE3EC` 细边框；成功状态只有一个小绿点，错误用 `error`。
+- **字体与形状**：页标题回到 `headlineMedium`（约 28 px、w700），启动卡片版本名
+  `titleLarge`（22 px）；卡片 16 px、输入 8 px、对话框 16 px、按钮 10 px 圆角；
+  按钮恢复常规高度，不再使用巨大的白底渐变按钮。
+- **开始页**（`home_page.dart`）：纯白边框**启动卡片**——64 px Minecraft 图标块、
+  版本名、一行用 · 分隔的版本/安装/Java/上次启动信息、右侧蓝色启动按钮与版本下拉；
+  进度/错误/缺 Java 等提示在卡片内。下方两张白卡：**玩家卡**（浅灰皮肤底板、名字、
+  `离线账户 · 未验证 · 默认皮肤` 一行、UUID、管理）与**运行环境卡**（Java / 内存 /
+  游戏目录）。再下方是简洁“已安装版本”列表（实例行 14 px 圆角、白底细边框、单色
+  元信息、`当前` 蓝色小标记）。
+- **其他页面**沿用统一的 16 px 白卡与灰色 surface：账户页、设置页、每实例对话框与
+  模组页不再有彩色强调块。
+- `docs/screenshots/` 的 10 张截图由集成测试重新生成（`home_installed.png`、
+  `home_zh.png`、`accounts.png`、`library.png`、`instance_settings.png`、`mods.png`、
+  `settings.png`、`settings_downloads.png`、`settings_performance.png`、
+  `home_running.png`）；旧 `overview.png` / `overview_zh.png` 已删除。
+- 截图与集成测试使用的账号名从 `DopllonSmoke` 改为更自然的 `Alex`（只改隔离的冒烟
+  夹具 `E:\devtools\dopllon-smoke\state\accounts.json` 与 `tool/smoke_minecraft.dart`，
+  不触碰用户的正式账号数据）。
 ## 4. 清理中英混合
 
 用户截图里的中文界面出现了 `Manage`、`Offline`、`Default skin`、`Unverified`。逐项修复：
@@ -148,7 +154,7 @@ $env:DOPLLON_SMOKE_VERSION='26.4.1'
 本轮日志：
 
 ```
-Building Windows application... 43.8s
+Building Windows application... 49.4s
 √ Built build\windows\x64\runner\Debug\dopllon.exe
 SCREENSHOT accounts.png -> E:\Dopllon-Launcher\docs\screenshots\accounts.png
 SCREENSHOT home_installed.png -> E:\Dopllon-Launcher\docs\screenshots\home_installed.png
@@ -160,7 +166,7 @@ SCREENSHOT settings_downloads.png -> E:\Dopllon-Launcher\docs\screenshots\settin
 SCREENSHOT settings_performance.png -> E:\Dopllon-Launcher\docs\screenshots\settings_performance.png
 SCREENSHOT home_zh.png -> E:\Dopllon-Launcher\docs\screenshots\home_zh.png
 SCREENSHOT home_running.png -> E:\Dopllon-Launcher\docs\screenshots\home_running.png
-00:22 +1: All tests passed!
+00:21 +1: All tests passed!
 ```
 
 截图通过测试内的 `RepaintBoundary.toImage` 捕获，不使用系统级鼠标/键盘输入。集成测试
@@ -171,11 +177,11 @@ Temurin 25；测试结束后非正式数据之外的正式 `%APPDATA%\Dopllon` �
 
 ```
 flutter build windows --release --no-pub
-Building Windows application... 142.1s
+Building Windows application... 146.4s
 √ Built build\windows\x64\runner\Release\dopllon.exe
 ```
 
-本轮 `build/windows/x64/runner/Release/data/app.so`（19:20:19）为新构建；`dopllon_core.dll`
+本轮 `build/windows/x64/runner/Release/data/app.so`（19:52:59）为新构建；`dopllon_core.dll`
 本轮未改 C++，保持 12-27 产物。未做 Release 包在桌面会话中的人工双击目视复核。
 
 ## 6. 仍未验证 / 边界

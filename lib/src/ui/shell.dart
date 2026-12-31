@@ -73,11 +73,13 @@ class _DopllonShellState extends State<DopllonShell> {
   @override
   Widget build(BuildContext context) {
     final controller = widget.controller;
+    final scheme = Theme.of(context).colorScheme;
     final strings = AppStrings.resolve(controller.settings.language);
     return LayoutBuilder(
       builder: (context, constraints) {
         final extended = constraints.maxWidth >= 1080;
         return Scaffold(
+          backgroundColor: scheme.surface,
           body: Row(
             children: [
               _Sidebar(
@@ -87,15 +89,19 @@ class _DopllonShellState extends State<DopllonShell> {
                 selectedIndex: _index,
                 onSelect: _selectIndex,
                 onInstall: controller.busy ? null : _openInstallPicker,
-                onTheme: _cycleTheme,
-                onAbout: () => _openSettings(SettingsSection.about),
               ),
               Expanded(
                 child: Column(
                   children: [
-                    const _WindowActionsBar(),
+                    _WindowActionsBar(
+                      onTheme: _cycleTheme,
+                      onAbout: () => _openSettings(SettingsSection.about),
+                    ),
                     Expanded(
-                      child: PageBackdrop(
+                      // Flat, calm surface: one neutral background for every
+                      // page. No glow, gradient or extra decoration.
+                      child: ColoredBox(
+                        color: scheme.surface,
                         child: IndexedStack(
                           index: _index,
                           children: [
@@ -133,10 +139,9 @@ class _DopllonShellState extends State<DopllonShell> {
   }
 }
 
-/// Custom M3 sidebar: brand, primary install action, five destinations and a
-/// live account summary pinned to the bottom. It replaces the stock
-/// NavigationRail so the brand header and bottom account card can live inside
-/// the same visual rail; selection and focus still use Material state layers.
+/// A quiet, HMCL/PCL2-CE-inspired sidebar: white surface, grouped text
+/// entries with small line icons, one light-blue selected state, and the
+/// current account pinned at the bottom.
 class _Sidebar extends StatelessWidget {
   const _Sidebar({
     required this.controller,
@@ -145,8 +150,6 @@ class _Sidebar extends StatelessWidget {
     required this.selectedIndex,
     required this.onSelect,
     required this.onInstall,
-    required this.onTheme,
-    required this.onAbout,
   });
 
   final LauncherController controller;
@@ -155,170 +158,127 @@ class _Sidebar extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onSelect;
   final VoidCallback? onInstall;
-  final VoidCallback onTheme;
-  final VoidCallback onAbout;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
     final account = controller.activeAccount;
     final entries = [
       (
-        icon: Icons.play_circle_outline,
-        selectedIcon: Icons.play_circle_fill,
         label: strings.home,
-        key: 'nav-home',
+        icon: Icons.play_arrow_outlined,
+        selectedIcon: Icons.play_arrow_rounded,
       ),
       (
-        icon: Icons.grid_view_outlined,
-        selectedIcon: Icons.grid_view_rounded,
         label: strings.library,
-        key: 'nav-library',
+        icon: Icons.view_list_outlined,
+        selectedIcon: Icons.view_list_rounded,
       ),
       (
+        label: strings.mods,
         icon: Icons.extension_outlined,
         selectedIcon: Icons.extension_rounded,
-        label: strings.mods,
-        key: 'nav-mods',
-      ),
-      (
-        icon: Icons.person_outline,
-        selectedIcon: Icons.person_rounded,
-        label: strings.accounts,
-        key: 'nav-accounts',
-      ),
-      (
-        icon: Icons.settings_outlined,
-        selectedIcon: Icons.settings_rounded,
-        label: strings.settings,
-        key: 'nav-settings',
       ),
     ];
     return Container(
-      width: extended ? 240 : 82,
+      width: extended ? 232 : 76,
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
-        border: Border(
-          right: BorderSide(
-            color: scheme.outlineVariant.withValues(alpha: 0.55),
-          ),
-        ),
+        color: scheme.surfaceContainerLowest,
+        border: Border(right: BorderSide(color: scheme.outlineVariant)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: extended ? 18 : 0),
+            padding: EdgeInsets.symmetric(horizontal: extended ? 16 : 0),
             child: extended
                 ? Row(
                     children: [
-                      const DopllonLogo(size: 40),
-                      const SizedBox(width: 11),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Dopllon',
-                              style: theme.textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.1,
-                              ),
-                            ),
-                            const SizedBox(height: 1),
-                            Text(
-                              strings.appTagline,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: scheme.onSurfaceVariant,
-                                letterSpacing: 0.2,
-                              ),
-                            ),
-                          ],
+                      const DopllonLogo(size: 32, radius: 9),
+                      const SizedBox(width: 10),
+                      Text(
+                        'Dopllon',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.1,
                         ),
                       ),
                     ],
                   )
-                : const Center(child: DopllonLogo(size: 40)),
+                : const Center(child: DopllonLogo(size: 34, radius: 9)),
           ),
-          const SizedBox(height: 20),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: extended ? 16 : 16),
-            child: extended
-                ? SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.tonalIcon(
-                      key: const ValueKey('sidebar-install'),
-                      onPressed: onInstall,
-                      icon: const Icon(Icons.add_rounded, size: 20),
-                      label: Text(
-                        strings.installNewVersion,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  )
-                : IconButton.filledTonal(
-                    key: const ValueKey('sidebar-install'),
-                    tooltip: strings.installNewVersion,
-                    onPressed: onInstall,
-                    icon: const Icon(Icons.add_rounded),
-                  ),
-          ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 14),
+          if (extended)
+            _SidebarGroupLabel(strings.navGroupGame)
+          else
+            const SizedBox(height: 4),
           for (var i = 0; i < entries.length; i++)
             _SidebarDestination(
-              key: ValueKey(entries[i].key),
+              key: ValueKey(['nav-home', 'nav-library', 'nav-mods'][i]),
               icon: entries[i].icon,
               selectedIcon: entries[i].selectedIcon,
               label: entries[i].label,
               extended: extended,
               selected: selectedIndex == i,
-              showRunningDot: i == 0 && controller.hasRunningGame,
               onTap: () => onSelect(i),
+              showRunningDot: i == 0 && controller.hasRunningGame,
             ),
+          _SidebarDestination(
+            key: const ValueKey('sidebar-install'),
+            icon: Icons.add_rounded,
+            selectedIcon: Icons.add_rounded,
+            label: strings.installNewVersion,
+            extended: extended,
+            selected: false,
+            enabled: onInstall != null,
+            onTap: onInstall,
+          ),
+          if (extended)
+            _SidebarGroupLabel(strings.navGroupAccount)
+          else
+            const SizedBox(height: 6),
+          _SidebarDestination(
+            key: const ValueKey('nav-accounts'),
+            icon: Icons.person_outline_rounded,
+            selectedIcon: Icons.person_rounded,
+            label: strings.accounts,
+            extended: extended,
+            selected: selectedIndex == 3,
+            onTap: () => onSelect(3),
+          ),
+          if (extended)
+            _SidebarGroupLabel(strings.navGroupLauncher)
+          else
+            const SizedBox(height: 6),
+          _SidebarDestination(
+            key: const ValueKey('nav-settings'),
+            icon: Icons.settings_outlined,
+            selectedIcon: Icons.settings_rounded,
+            label: strings.settings,
+            extended: extended,
+            selected: selectedIndex == 4,
+            onTap: () => onSelect(4),
+          ),
           const Spacer(),
           if (account == null)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: EdgeInsets.symmetric(horizontal: extended ? 12 : 8),
               child: extended
-                  ? Material(
-                      color: scheme.surfaceContainerHigh,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
+                  ? OutlinedButton.icon(
+                      onPressed: () => onSelect(3),
+                      icon: const Icon(
+                        Icons.person_add_alt_1_outlined,
+                        size: 17,
                       ),
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        key: const ValueKey('sidebar-add-account'),
-                        onTap: () => onSelect(3),
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.person_add_alt_1_outlined,
-                                size: 20,
-                                color: scheme.primary,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  strings.addAccount,
-                                  style: theme.textTheme.labelLarge?.copyWith(
-                                    color: scheme.onSurface,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                      label: Text(
+                        strings.addAccount,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     )
-                  : IconButton.filledTonal(
+                  : IconButton(
                       tooltip: strings.addAccount,
                       onPressed: () => onSelect(3),
                       icon: const Icon(Icons.person_add_alt_1_outlined),
@@ -331,33 +291,30 @@ class _Sidebar extends StatelessWidget {
               extended: extended,
               onTap: () => onSelect(3),
             ),
-          const SizedBox(height: 8),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                IconButton(
-                  key: const ValueKey('shell-theme-toggle'),
-                  tooltip: strings.themeToggleTip,
-                  onPressed: onTheme,
-                  icon: Icon(
-                    isDark
-                        ? Icons.light_mode_outlined
-                        : Icons.dark_mode_outlined,
-                  ),
-                ),
-                IconButton(
-                  key: const ValueKey('shell-about'),
-                  tooltip: strings.aboutTip,
-                  onPressed: onAbout,
-                  icon: const Icon(Icons.help_outline),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
         ],
+      ),
+    );
+  }
+}
+
+class _SidebarGroupLabel extends StatelessWidget {
+  const _SidebarGroupLabel(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 4),
+      child: Text(
+        label.toUpperCase(),
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: scheme.onSurfaceVariant,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.8,
+        ),
       ),
     );
   }
@@ -372,6 +329,7 @@ class _SidebarDestination extends StatelessWidget {
     required this.extended,
     required this.selected,
     required this.onTap,
+    this.enabled = true,
     this.showRunningDot = false,
   });
 
@@ -380,62 +338,61 @@ class _SidebarDestination extends StatelessWidget {
   final String label;
   final bool extended;
   final bool selected;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+  final bool enabled;
   final bool showRunningDot;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final fg = selected ? scheme.onSecondaryContainer : scheme.onSurfaceVariant;
+    final fg = selected
+        ? scheme.primary
+        : (enabled
+              ? scheme.onSurface
+              : scheme.onSurface.withValues(alpha: 0.38));
     final item = Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: extended ? 12 : 10,
-        vertical: 2,
-      ),
+      padding: EdgeInsets.symmetric(horizontal: extended ? 10 : 8, vertical: 1),
       child: Material(
-        color: selected ? scheme.secondaryContainer : Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        color: selected ? scheme.primaryContainer : Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: onTap,
+          onTap: enabled ? onTap : null,
           child: SizedBox(
-            height: 46,
+            height: 38,
             child: Row(
               mainAxisAlignment: extended
                   ? MainAxisAlignment.start
                   : MainAxisAlignment.center,
               children: [
-                if (extended) const SizedBox(width: 14),
-                Icon(selected ? selectedIcon : icon, size: 22, color: fg),
+                if (extended) const SizedBox(width: 10),
+                Icon(selected ? selectedIcon : icon, size: 20, color: fg),
                 if (extended) ...[
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: text.labelLarge?.copyWith(
-                        color: selected
-                            ? scheme.onSecondaryContainer
-                            : scheme.onSurfaceVariant,
+                      style: text.bodyMedium?.copyWith(
+                        color: fg,
                         fontWeight: selected
-                            ? FontWeight.w700
-                            : FontWeight.w500,
+                            ? FontWeight.w600
+                            : FontWeight.w400,
                       ),
                     ),
                   ),
                 ],
                 if (showRunningDot)
                   Padding(
-                    padding: EdgeInsets.only(right: extended ? 14 : 0),
-                    child: Container(
-                      width: 7,
-                      height: 7,
-                      decoration: const BoxDecoration(
+                    padding: EdgeInsets.only(right: extended ? 10 : 0),
+                    child: const DecoratedBox(
+                      decoration: BoxDecoration(
                         color: Color(0xFF19A974),
                         shape: BoxShape.circle,
                       ),
+                      child: SizedBox(width: 7, height: 7),
                     ),
                   ),
               ],
@@ -471,34 +428,33 @@ class _SidebarAccountCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final avatar = Container(
-      width: 44,
-      height: 44,
+      width: 34,
+      height: 34,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [scheme.secondaryContainer, scheme.primaryContainer],
-        ),
-        borderRadius: BorderRadius.circular(14),
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(8),
       ),
       clipBehavior: Clip.antiAlias,
-      child: PlayerSkinRender(account: account, height: 42),
+      child: PlayerSkinRender(account: account, height: 32),
     );
     final card = Material(
-      color: scheme.surfaceContainerHigh,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      color: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         key: const ValueKey('sidebar-account'),
         onTap: onTap,
         child: Padding(
-          padding: EdgeInsets.all(extended ? 10 : 8),
+          padding: EdgeInsets.all(extended ? 9 : 7),
           child: extended
               ? Row(
                   children: [
                     avatar,
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 9),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -508,12 +464,11 @@ class _SidebarAccountCard extends StatelessWidget {
                             account.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: text.titleSmall?.copyWith(
+                            style: text.bodyMedium?.copyWith(
                               color: scheme.onSurface,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                          const SizedBox(height: 1),
                           Text(
                             strings.accountKind(account.kind),
                             maxLines: 1,
@@ -525,11 +480,6 @@ class _SidebarAccountCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      size: 18,
-                      color: scheme.onSurfaceVariant,
-                    ),
                   ],
                 )
               : Center(child: avatar),
@@ -537,21 +487,30 @@ class _SidebarAccountCard extends StatelessWidget {
       ),
     );
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: extended ? 12 : 8),
+      padding: EdgeInsets.symmetric(horizontal: extended ? 10 : 8),
       child: Tooltip(message: strings.switchAccountTip, child: card),
     );
   }
 }
 
-/// A slim first-party title bar. The entire left area drags the window (double
-/// click maximizes); window buttons sit at the right edge with M3 icon buttons.
+/// Slim title bar: only a drag area, two quiet utility buttons and the
+/// standard window controls. Content keeps its own page heading below.
 class _WindowActionsBar extends StatelessWidget {
-  const _WindowActionsBar();
+  const _WindowActionsBar({required this.onTheme, required this.onAbout});
+
+  final VoidCallback onTheme;
+  final VoidCallback onAbout;
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final strings = AppStrings.resolve(
+      Localizations.maybeLocaleOf(context)?.languageCode == 'zh'
+          ? AppLanguage.zh
+          : AppLanguage.en,
+    );
     return SizedBox(
-      height: 44,
+      height: 42,
       child: Row(
         children: [
           Expanded(
@@ -564,39 +523,41 @@ class _WindowActionsBar extends StatelessWidget {
             ),
           ),
           IconButton(
-            visualDensity: VisualDensity.compact,
-            iconSize: 18,
-            tooltip: AppStrings.resolve(
-              Localizations.maybeLocaleOf(context)?.languageCode == 'zh'
-                  ? AppLanguage.zh
-                  : AppLanguage.en,
-            ).minimizeTip,
+            key: const ValueKey('shell-theme-toggle'),
+            tooltip: strings.themeToggleTip,
+            iconSize: 19,
+            onPressed: onTheme,
+            icon: Icon(
+              isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+            ),
+          ),
+          IconButton(
+            key: const ValueKey('shell-about'),
+            tooltip: strings.aboutTip,
+            iconSize: 19,
+            onPressed: onAbout,
+            icon: const Icon(Icons.help_outline_rounded),
+          ),
+          const SizedBox(width: 6),
+          IconButton(
+            tooltip: strings.minimizeTip,
+            iconSize: 17,
             onPressed: () => unawaited(_windowCall(windowManager.minimize)),
             icon: const Icon(Icons.remove_rounded),
           ),
           IconButton(
-            visualDensity: VisualDensity.compact,
-            iconSize: 17,
-            tooltip: AppStrings.resolve(
-              Localizations.maybeLocaleOf(context)?.languageCode == 'zh'
-                  ? AppLanguage.zh
-                  : AppLanguage.en,
-            ).maximizeTip,
+            tooltip: strings.maximizeTip,
+            iconSize: 16,
             onPressed: () => unawaited(_windowCall(_toggleMaximize)),
             icon: const Icon(Icons.crop_square_rounded),
           ),
           IconButton(
-            visualDensity: VisualDensity.compact,
+            tooltip: strings.closeTip,
             iconSize: 18,
-            tooltip: AppStrings.resolve(
-              Localizations.maybeLocaleOf(context)?.languageCode == 'zh'
-                  ? AppLanguage.zh
-                  : AppLanguage.en,
-            ).closeTip,
             onPressed: () => unawaited(_windowCall(windowManager.close)),
             icon: const Icon(Icons.close_rounded),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 4),
         ],
       ),
     );

@@ -3,94 +3,99 @@
 
 import 'package:material_ui/material_ui.dart';
 
-/// Dopllon's single brand seed and the derived accent colors used only for
-/// the launch hero's tonal surface. Every normal control still resolves its
-/// colors through the Material 3 [ColorScheme] roles below.
+/// Dopllon's single brand accent. Everything in the interface is built from
+/// this ocean blue plus neutral surfaces — no decorative purple, pink or
+/// glow accents.
 class DopllonPalette {
   static const Color ocean = Color(0xFF1469E8);
-  static const Color deepOcean = Color(0xFF0B3A8F);
-  static const Color sky = Color(0xFF5AA7FF);
 }
 
-/// The Material 3 color scheme used everywhere in the app.
+/// The Material 3 color roles used across the launcher.
 ///
-/// We ask Material 3's own tonal palette generator for the `vibrant` variant:
-/// it keeps the ocean seed but produces a saturated primary and a warmer
-/// tertiary accent, which gives cards, buttons and focus rings a clearer
-/// hierarchy than the muted default tonal-spot scheme.
+/// The scheme keeps one calm blue accent (`primary`) over neutral blue-grey
+/// surfaces. Container tones are deliberately quiet: a light-blue selected
+/// state, white cards and soft grey borders — the same visual hierarchy used
+/// by desktop Minecraft launchers such as HMCL and PCL2 Community Edition.
 ColorScheme dopllonScheme(Brightness brightness) {
-  final scheme = ColorScheme.fromSeed(
+  final ColorScheme base = ColorScheme.fromSeed(
     seedColor: DopllonPalette.ocean,
     brightness: brightness,
-    dynamicSchemeVariant: DynamicSchemeVariant.vibrant,
   );
   if (brightness == Brightness.light) {
-    return scheme.copyWith(
-      surface: const Color(0xFFF8FAFF),
-      surfaceContainerLowest: const Color(0xFFFFFFFF),
-      surfaceContainerLow: const Color(0xFFF2F5FD),
-      surfaceContainer: const Color(0xFFECF1FB),
+    return base.copyWith(
+      primary: const Color(0xFF1469E8),
+      onPrimary: Colors.white,
+      primaryContainer: const Color(0xFFE3EEFF),
+      onPrimaryContainer: const Color(0xFF0A3D91),
+      secondary: const Color(0xFF596579),
+      secondaryContainer: const Color(0xFFEDF1F7),
+      onSecondaryContainer: const Color(0xFF273141),
+      surface: const Color(0xFFF5F7FA),
+      surfaceContainerLowest: Colors.white,
+      surfaceContainerLow: Colors.white,
+      surfaceContainer: const Color(0xFFF7F9FC),
+      surfaceContainerHigh: const Color(0xFFEDF1F6),
+      surfaceContainerHighest: const Color(0xFFE3E9F1),
+      onSurface: const Color(0xFF1B2430),
+      onSurfaceVariant: const Color(0xFF5E6A7B),
+      outline: const Color(0xFF8E99A8),
+      outlineVariant: const Color(0xFFDCE3EC),
     );
   }
-  return scheme;
+  return base.copyWith(
+    primary: const Color(0xFF9FC3FF),
+    onPrimary: const Color(0xFF002F65),
+    primaryContainer: const Color(0xFF1C4A8E),
+    onPrimaryContainer: const Color(0xFFDCEBFF),
+    secondaryContainer: const Color(0xFF273141),
+    onSecondaryContainer: const Color(0xFFD9E2F0),
+    surface: const Color(0xFF11161C),
+    surfaceContainerLowest: const Color(0xFF0C1116),
+    surfaceContainerLow: const Color(0xFF171D25),
+    surfaceContainer: const Color(0xFF1C232C),
+    surfaceContainerHigh: const Color(0xFF232B35),
+    surfaceContainerHighest: const Color(0xFF2C3541),
+    onSurface: const Color(0xFFE5EAF1),
+    onSurfaceVariant: const Color(0xFFAFB9C7),
+    outline: const Color(0xFF8893A3),
+    outlineVariant: const Color(0xFF39424E),
+  );
 }
 
-/// Builds the Material 3 theme for [brightness].
-///
-/// Cards use a 24 px shape, inputs 14 px and dialogs 28 px, all through the
-/// standard M3 component themes. Component states, focus rings and disabled
-/// colors continue to come from the color scheme; no widget is restyled by
-/// hand with random hex colors.
+/// Builds the calm Material 3 theme for [brightness].
 ThemeData buildDopllonTheme(Brightness brightness) {
   final ColorScheme scheme = dopllonScheme(brightness);
   final ThemeData base = ThemeData(
     useMaterial3: true,
     brightness: brightness,
     colorScheme: scheme,
-    scaffoldBackgroundColor: brightness == Brightness.light
-        ? const Color(0xFFF8FAFF)
-        : scheme.surface,
+    scaffoldBackgroundColor: scheme.surface,
     visualDensity: VisualDensity.standard,
-    splashFactory: InkSparkle.splashFactory,
   );
   final TextTheme raw = base.textTheme;
   final TextTheme text = raw.copyWith(
-    displaySmall: raw.displaySmall?.copyWith(
-      fontWeight: FontWeight.w800,
-      letterSpacing: -0.7,
-      height: 1.08,
-    ),
     headlineMedium: raw.headlineMedium?.copyWith(
-      fontWeight: FontWeight.w800,
-      letterSpacing: -0.5,
-      height: 1.12,
-    ),
-    headlineSmall: raw.headlineSmall?.copyWith(
       fontWeight: FontWeight.w700,
-      letterSpacing: -0.25,
-      height: 1.2,
+      letterSpacing: -0.2,
     ),
-    titleLarge: raw.titleLarge?.copyWith(
-      fontWeight: FontWeight.w700,
-      letterSpacing: -0.15,
-    ),
+    headlineSmall: raw.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+    titleLarge: raw.titleLarge?.copyWith(fontWeight: FontWeight.w600),
     titleMedium: raw.titleMedium?.copyWith(fontWeight: FontWeight.w600),
     labelLarge: raw.labelLarge?.copyWith(fontWeight: FontWeight.w600),
   );
 
-  const StadiumBorder buttonShape = StadiumBorder();
+  final RoundedRectangleBorder buttonShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(10),
+  );
   final RoundedRectangleBorder cardShape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(24),
+    borderRadius: BorderRadius.circular(16),
   );
   final RoundedRectangleBorder dialogShape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(28),
+    borderRadius: BorderRadius.circular(16),
   );
-  final OutlineInputBorder inputBorder = OutlineInputBorder(
-    borderRadius: BorderRadius.circular(14),
-  );
-  OutlineInputBorder inputBorderWith(Color color, [double width = 1]) =>
+  OutlineInputBorder inputBorder(Color color, [double width = 1]) =>
       OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
         borderSide: BorderSide(color: color, width: width),
       );
 
@@ -104,25 +109,22 @@ ThemeData buildDopllonTheme(Brightness brightness) {
       shadowColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       centerTitle: false,
-      titleTextStyle: text.titleLarge?.copyWith(
-        color: scheme.onSurface,
-        fontWeight: FontWeight.w700,
-      ),
-      iconTheme: IconThemeData(color: scheme.onSurface, size: 24),
-      actionsIconTheme: IconThemeData(color: scheme.onSurfaceVariant, size: 24),
+      titleTextStyle: text.titleLarge?.copyWith(color: scheme.onSurface),
+      iconTheme: IconThemeData(color: scheme.onSurface, size: 22),
+      actionsIconTheme: IconThemeData(color: scheme.onSurfaceVariant, size: 22),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        minimumSize: const Size(64, 44),
-        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+        minimumSize: const Size(64, 40),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
         shape: buttonShape,
-        textStyle: text.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+        textStyle: text.labelLarge,
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        minimumSize: const Size(64, 44),
-        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+        minimumSize: const Size(64, 40),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
         shape: buttonShape,
         textStyle: text.labelLarge,
         side: BorderSide(color: scheme.outlineVariant),
@@ -130,17 +132,17 @@ ThemeData buildDopllonTheme(Brightness brightness) {
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        minimumSize: const Size(48, 40),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        minimumSize: const Size(48, 36),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         shape: buttonShape,
         textStyle: text.labelLarge,
       ),
     ),
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(
-        minimumSize: const Size(40, 40),
-        padding: const EdgeInsets.all(8),
-        shape: buttonShape,
+        minimumSize: const Size(36, 36),
+        padding: const EdgeInsets.all(7),
+        shape: const CircleBorder(),
       ),
     ),
     cardTheme: CardThemeData(
@@ -152,32 +154,30 @@ ThemeData buildDopllonTheme(Brightness brightness) {
       shadowColor: Colors.transparent,
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: scheme.surfaceContainerHigh,
-      elevation: 8,
-      shadowColor: Colors.black.withValues(alpha: 0.12),
+      backgroundColor: scheme.surfaceContainerLowest,
+      elevation: 4,
+      shadowColor: Colors.black.withValues(alpha: 0.16),
       surfaceTintColor: Colors.transparent,
       shape: dialogShape,
       iconColor: scheme.primary,
-      titleTextStyle: text.headlineSmall?.copyWith(color: scheme.onSurface),
+      titleTextStyle: text.titleLarge?.copyWith(color: scheme.onSurface),
       contentTextStyle: text.bodyMedium?.copyWith(
         color: scheme.onSurfaceVariant,
         height: 1.5,
       ),
-      actionsPadding: const EdgeInsets.only(left: 24, right: 24, bottom: 24),
+      actionsPadding: const EdgeInsets.only(left: 20, right: 20, bottom: 18),
     ),
     inputDecorationTheme: InputDecorationThemeData(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
       filled: true,
-      fillColor: scheme.surfaceContainerHighest.withValues(
-        alpha: brightness == Brightness.light ? 0.45 : 0.35,
-      ),
-      border: inputBorder,
-      enabledBorder: inputBorderWith(scheme.outlineVariant),
-      focusedBorder: inputBorderWith(scheme.primary, 2),
-      disabledBorder: inputBorderWith(scheme.onSurface.withValues(alpha: 0.12)),
-      errorBorder: inputBorderWith(scheme.error),
-      focusedErrorBorder: inputBorderWith(scheme.error, 2),
-      hintStyle: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
+      fillColor: scheme.surfaceContainerHigh.withValues(alpha: 0.55),
+      border: inputBorder(scheme.outlineVariant.withValues(alpha: 0)),
+      enabledBorder: inputBorder(scheme.outlineVariant),
+      focusedBorder: inputBorder(scheme.primary, 1.6),
+      disabledBorder: inputBorder(scheme.onSurface.withValues(alpha: 0.12)),
+      errorBorder: inputBorder(scheme.error),
+      focusedErrorBorder: inputBorder(scheme.error, 1.6),
+      hintStyle: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
     ),
     chipTheme: const ChipThemeData(
       elevation: 0,
@@ -194,16 +194,16 @@ ThemeData buildDopllonTheme(Brightness brightness) {
       ),
       actionTextColor: scheme.inversePrimary,
       disabledActionTextColor: scheme.inversePrimary,
-      elevation: 6,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      insetPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      elevation: 4,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       showCloseIcon: false,
     ),
     progressIndicatorTheme: base.progressIndicatorTheme.copyWith(
       color: scheme.primary,
-      linearTrackColor: scheme.primaryContainer.withValues(alpha: 0.45),
-      linearMinHeight: 6,
-      borderRadius: BorderRadius.circular(8),
+      linearTrackColor: scheme.secondaryContainer,
+      linearMinHeight: 4,
+      borderRadius: BorderRadius.circular(4),
       stopIndicatorColor: scheme.primary,
       stopIndicatorRadius: 2,
       strokeCap: StrokeCap.round,
@@ -221,14 +221,14 @@ ThemeData buildDopllonTheme(Brightness brightness) {
     tooltipTheme: TooltipThemeData(
       decoration: BoxDecoration(
         color: scheme.inverseSurface,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
       ),
       textStyle: text.bodySmall?.copyWith(color: scheme.onInverseSurface),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       waitDuration: const Duration(milliseconds: 500),
     ),
     dividerTheme: DividerThemeData(
-      color: scheme.outlineVariant.withValues(alpha: 0.7),
+      color: scheme.outlineVariant,
       thickness: 1,
       space: 1,
     ),

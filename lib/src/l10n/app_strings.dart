@@ -40,6 +40,9 @@ class AppStrings {
   String _pick(String en, String zh) => isZh ? zh : en;
 
   // Navigation and shell.
+  String get navGroupGame => _pick('Game', '游戏');
+  String get navGroupAccount => _pick('Account', '账户');
+  String get navGroupLauncher => _pick('Launcher', '启动器');
   String get home => _pick('Play', '开始游戏');
   String get library => _pick('Library', '游戏库');
   String get mods => _pick('Mods', '模组');

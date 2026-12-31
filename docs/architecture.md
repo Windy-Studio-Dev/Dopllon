@@ -386,18 +386,18 @@ Minecraft 文字标志、默认 Steve 皮肤与游戏品牌属于 Mojang Studios
 
 ## 14. 界面层速览
 
-- `lib/src/ui/shell.dart`：Material 3 壳层。自绘品牌侧栏（Dopllon 徽标与名称、
-  “安装新版本”主按钮、开始游戏 / 游戏库 / 模组 / 账户 / 设置五个导航项、底部当前账户卡、
-  主题与帮助按钮），≥1080 px 为 240 px 展开侧栏，窄窗口收缩为 82 px 图标栏；右侧为
-  44 px 透明窗口拖动条 + 窗口按钮，页面背景由 `PageBackdrop` 提供主题色晕染。
-  之前的“概览”页因与开始页重复而删除。
-- `lib/src/ui/theme.dart`：由海洋蓝种子 `0xFF1469E8` 通过
-  `ColorScheme.fromSeed(dynamicSchemeVariant: DynamicSchemeVariant.vibrant)` 生成浅色 /
-  深色 Material 3 语义色角色；卡片 24 px、输入 14 px、对话框 28 px 圆角，使用标准
-  组件 token。唯一的大面积渐变用于与新首页的启动主卡。
-- `lib/src/ui/pages/home_page.dart`：可滚动 M3 首页——蓝紫渐变启动主卡（Minecraft
-  文字徽标、巨大版本号、状态胶囊、半透明元信息、白色主按钮和版本下拉）、并排的玩家卡片
-  与运行环境卡（Java、内存、游戏目录）、已安装版本列表；启动结果由控制器管理，UI 不
+- `lib/src/ui/shell.dart`：参考 HMCL / PCL2-CE 的简洁壳层。白色分组侧栏（Dopllon
+  徽标与名称、GAME / ACCOUNT / LAUNCHER 分类、开始游戏 / 游戏库 / 模组 / 安装新版本 /
+  账户 / 设置、底部当前账户卡），≥1080 px 为 232 px 展开侧栏，窄窗口收缩为 76 px
+  图标栏；右侧是 42 px 干净标题栏（空白拖动区、主题/帮助与窗口按钮），下方直接是
+  纯 `surface` 背景，没有页面光晕。之前的“概览”页因与开始页重复而删除。
+- `lib/src/ui/theme.dart`：以海洋蓝 `0xFF1469E8` 为唯一强调色，`primaryContainer`
+  用极浅蓝；其余是中性灰蓝 surface / outline。不启用 vibrant，不使用紫/粉装饰色。
+  卡片 16 px、输入 8 px、对话框 16 px、按钮 10 px 圆角；没有装饰性渐变或彩色阴影。
+- `lib/src/ui/pages/home_page.dart`：可滚动简洁首页——白色边框启动卡片（Minecraft
+  图标块、22 px 版本标题、一行版本/安装/Java/上次启动信息、蓝色启动按钮和版本下拉）；
+  并排的白色玩家卡片（浅灰皮肤底板、账户名与一行类型/验证/皮肤说明）与运行环境卡
+  （Java、内存、游戏目录）；已安装版本列表与空状态；启动结果由控制器管理，UI 不
   持有 Java 进程对象。窄窗口自动改为单列。
 - `lib/src/ui/pages/settings_page.dart`：M3 分区设置页（Java、游戏、下载、性能、通用、
   外观、关于）；“下载”分区提供官方源 / BMCLAPI 分段切换、系统目录选择、恢复默认与

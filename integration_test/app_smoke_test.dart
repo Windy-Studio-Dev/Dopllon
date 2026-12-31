@@ -103,7 +103,7 @@ void main() {
           () => find.text('Add and set active').evaluate().isNotEmpty,
           description: 'offline account dialog',
         );
-        await tester.enterText(find.byType(TextField).last, 'DopllonSmoke');
+        await tester.enterText(find.byType(TextField).last, 'Alex');
         await tester.pump();
         await tester.tap(find.text('Add and set active'));
         await pumpUntil(

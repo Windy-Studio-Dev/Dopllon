@@ -129,31 +129,31 @@ class InstanceRow extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     return Material(
-      color: scheme.surfaceContainerLow,
+      color: scheme.surfaceContainerLowest,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
-        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.6)),
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: scheme.outlineVariant),
       ),
       clipBehavior: Clip.antiAlias,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+        padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
         child: Row(
           children: [
             Container(
-              width: 52,
-              height: 52,
+              width: 40,
+              height: 40,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: scheme.secondaryContainer,
-                borderRadius: BorderRadius.circular(16),
+                color: scheme.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(10),
               ),
               child: BrandIcon(
                 'minecraft',
-                size: 32,
+                size: 25,
                 semanticLabel: 'Minecraft',
               ),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -167,25 +167,37 @@ class InstanceRow extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: text.titleMedium?.copyWith(
                             color: scheme.onSurface,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
                       if (isTarget) ...[
                         const SizedBox(width: 8),
-                        StatusPill(
-                          strings.targetTag,
-                          dense: true,
-                          background: scheme.primaryContainer,
-                          foreground: scheme.onPrimaryContainer,
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.check_circle_rounded,
+                              size: 14,
+                              color: scheme.primary,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              strings.targetTag,
+                              style: text.labelSmall?.copyWith(
+                                color: scheme.primary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ],
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 3),
                   Wrap(
-                    spacing: 12,
-                    runSpacing: 4,
+                    spacing: 10,
+                    runSpacing: 3,
                     children: [
                       _RowMeta(
                         icon: Icons.extension_outlined,
@@ -221,7 +233,7 @@ class InstanceRow extends StatelessWidget {
                 key: ValueKey('instance-manage-${instance.versionId}'),
                 tooltip: strings.instanceSettings,
                 onPressed: onManage,
-                icon: const Icon(Icons.tune_rounded, size: 20),
+                icon: const Icon(Icons.tune_rounded, size: 18),
               ),
             if (running)
               Padding(
@@ -246,13 +258,13 @@ class InstanceRow extends StatelessWidget {
                 ),
               )
             else
-              FilledButton.icon(
+              FilledButton.tonalIcon(
                 style: FilledButton.styleFrom(
-                  minimumSize: const Size(0, 42),
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  minimumSize: const Size(0, 38),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
                 ),
                 onPressed: onPlay,
-                icon: const Icon(Icons.play_arrow_rounded, size: 20),
+                icon: const Icon(Icons.play_arrow_rounded, size: 18),
                 label: Text(strings.playGame),
               ),
           ],

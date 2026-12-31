@@ -215,7 +215,7 @@ Future<AccountRecord> _createAccount(
   DopllonCore core,
   LauncherStore store,
 ) async {
-  final identity = core.offlineAccount('DopllonSmoke');
+  final identity = core.offlineAccount('Alex');
   final account = AccountRecord.offline(identity);
   await store.saveAccounts(
     AccountState(accounts: [account], activeAccountId: account.id),
