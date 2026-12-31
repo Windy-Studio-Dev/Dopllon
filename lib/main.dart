@@ -2,8 +2,10 @@
 // Copyright (C) 2026 Windy Studio contributors
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:screen_retriever/screen_retriever.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'app.dart';
@@ -85,9 +87,24 @@ void _configureWindow() {
   unawaited(() async {
     try {
       await windowManager.ensureInitialized();
-      const options = WindowOptions(
-        size: Size(1360, 860),
-        minimumSize: Size(1120, 740),
+      // Fit the default window to the primary display's working area (the
+      // area excluding the taskbar). On a 1366×768 laptop the old fixed
+      // 1360×860 window hung below the screen; a 1280×680 window shows the
+      // full start page without clipping or needing immediate scrolling.
+      final display = await screenRetriever.getPrimaryDisplay();
+      final area = display.visibleSize ?? display.size;
+      final width = math.min(1280.0, math.max(860.0, area.width - 64));
+      final height = math.min(800.0, math.max(560.0, area.height - 48));
+      final windowSize = Size(
+        math.min(width, area.width),
+        math.min(height, area.height),
+      );
+      final options = WindowOptions(
+        size: windowSize,
+        minimumSize: Size(
+          math.min(860, windowSize.width),
+          math.min(560, windowSize.height),
+        ),
         center: true,
         title: 'Dopllon',
         titleBarStyle: TitleBarStyle.hidden,

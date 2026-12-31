@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // Copyright (C) 2026 Windy Studio contributors
 
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
+
+import '../l10n/app_strings.dart';
+import '../models/models.dart';
 
 /// Dopllon's single brand accent. Everything in the interface is built from
 /// this ocean blue plus neutral surfaces — no decorative purple, pink or
@@ -63,14 +68,31 @@ ColorScheme dopllonScheme(Brightness brightness) {
 }
 
 /// Builds the calm Material 3 theme for [brightness].
-ThemeData buildDopllonTheme(Brightness brightness) {
+ThemeData buildDopllonTheme(
+  Brightness brightness, {
+  AppLanguage language = AppLanguage.system,
+}) {
   final ColorScheme scheme = dopllonScheme(brightness);
+  final bool isZh = AppStrings.resolve(language).isZh;
+  // Use the native Windows UI typefaces: Microsoft YaHei UI for Chinese and
+  // Segoe UI for English. These are the same families native desktop launchers
+  // use, so the text weight and spacing look familiar instead of the default
+  // Flutter fallback chain.
+  final String? fontFamily = Platform.isWindows
+      ? (isZh ? 'Microsoft YaHei UI' : 'Segoe UI')
+      : null;
   final ThemeData base = ThemeData(
     useMaterial3: true,
     brightness: brightness,
     colorScheme: scheme,
     scaffoldBackgroundColor: scheme.surface,
     visualDensity: VisualDensity.standard,
+    fontFamily: fontFamily,
+    fontFamilyFallback: const [
+      'Microsoft YaHei UI',
+      'Microsoft YaHei',
+      'Segoe UI',
+    ],
   );
   final TextTheme raw = base.textTheme;
   final TextTheme text = raw.copyWith(

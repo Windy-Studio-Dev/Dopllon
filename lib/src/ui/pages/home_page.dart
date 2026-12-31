@@ -140,7 +140,7 @@ class HomePage extends StatelessWidget {
                   const Spacer(),
                   if (controller.installed.isNotEmpty)
                     TextButton.icon(
-                      onPressed: () => chooseTargetVersion(context, controller),
+                      onPressed: () => onNavigate(5),
                       icon: const Icon(Icons.add_rounded, size: 18),
                       label: Text(strings.installNewVersion),
                     ),
@@ -148,10 +148,7 @@ class HomePage extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               if (controller.installed.isEmpty)
-                _EmptyLibrary(
-                  strings: strings,
-                  onInstall: () => chooseTargetVersion(context, controller),
-                )
+                _EmptyLibrary(strings: strings, onInstall: () => onNavigate(5))
               else
                 Column(
                   children: [

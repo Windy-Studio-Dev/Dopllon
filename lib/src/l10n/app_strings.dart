@@ -143,6 +143,17 @@ class AppStrings {
     '版本隔离：每个版本的存档、配置与模组放在 versions/<版本>/.minecraft/ 下；库和资源跨版本共享并始终校验。已有文件绝不覆盖。',
   );
 
+  // Download page.
+  String get downloadPageTitle => _pick('Install Minecraft', '下载游戏');
+  String get downloadPageSubtitle => _pick(
+    'Pick a version to install. Existing files are verified and never overwritten.',
+    '选择要安装的游戏版本。已有文件会先校验，绝不覆盖。',
+  );
+  String get refreshList => _pick('Refresh list', '刷新列表');
+  String get installVersionAction => _pick('Install', '安装');
+  String downloadVersionCount(int count) =>
+      _pick('$count versions', '$count 个版本');
+
   // Mods.
   String get modsSubtitle => _pick(
     'Planned for the next milestone: Modrinth search, loaders and dependency resolution.',
@@ -182,6 +193,46 @@ class AppStrings {
     'Vanilla install, no-overwrite publishing, detached processes and Java detection are the foundation. Without those constraints, mod installation would just be a tool that silently breaks your game folder.',
     '原版安装、无覆盖写入、独立进程和 Java 检测是模组功能的地基。没有这些约束，模组安装只会把启动器变成另一个会悄悄改坏游戏目录的工具。',
   );
+
+  // Local mods page (functional local file management).
+  String get modsPageSubtitle => _pick(
+    'Manage the local mod files of one installed instance.',
+    '管理一个已安装实例的本地 Mod 文件。',
+  );
+  String get modsImportAction => _pick('Import mods', '导入 Mod');
+  String get modsOpenFolderAction => _pick('Open mods folder', '打开 Mod 文件夹');
+  String get modsFolderLabel => _pick('Mods folder', 'Mod 文件夹');
+  String get modsEmptyTitle => _pick('No mods yet', '还没有 Mod');
+  String get modsEmptyBody => _pick(
+    'Import .jar files here or drop them into the mods folder. '
+        'Mod downloads and loader installation are not available yet.',
+    '可以在这里导入 .jar 文件，或手动放进 Mod 文件夹。Mod 下载和加载器安装尚未接入。',
+  );
+  String get modsNoInstanceTitle =>
+      _pick('No installed instance yet', '还没有已安装的实例');
+  String get modsNoInstanceBody => _pick(
+    'Install Minecraft first from the Download page, then return here to manage mods.',
+    '请先在“下载”页安装 Minecraft，再回来管理 Mod。',
+  );
+  String get modsLocalOnlyNote => _pick(
+    'Only adds, lists and removes files in this instance\'s mods folder. '
+        'No network downloads happen here.',
+    '这里只在本实例的 Mod 文件夹内新增、列出和移除文件，不进行任何网络下载。',
+  );
+  String modsFileCount(int count) => _pick('$count files', '$count 个文件');
+  String modsImportDone(int count) =>
+      _pick('Imported $count mod file(s).', '已导入 $count 个 Mod 文件。');
+  String modsFileExists(String name) => _pick(
+    'A file named "$name" already exists; nothing was overwritten.',
+    '已存在同名文件“$name”，未覆盖。',
+  );
+  String get modsRemoveTitle => _pick('Remove this mod?', '移除此 Mod？');
+  String modsRemoveBody(String name) => _pick(
+    'Only deletes "$name" from this instance\'s mods folder. Game saves are not touched.',
+    '只会从该实例的 Mod 文件夹中删除“$name”，不会改动游戏存档。',
+  );
+  String get modsRemoveAction => _pick('Remove', '移除');
+  String modsRemoved(String name) => _pick('Removed $name.', '已移除 $name。');
 
   // Accounts.
   String get accountsSubtitle =>
@@ -420,9 +471,29 @@ class AppStrings {
   String get microsoftClientIdLabel =>
       _pick('Microsoft OAuth client ID', 'Microsoft 应用 ID');
   String get microsoftClientIdHint => _pick(
-    'Optional. The built-in public client is used by default (like HMCL / PCL2). Fill this only if you registered your own Azure app.',
-    '可选。默认使用内置公共客户端（与 HMCL / PCL2 相同的做法），仅在你自行注册 Azure 应用时填写。',
+    'Leave empty to use the built-in public client. Fill this only if you registered your own Azure app.',
+    '留空使用内置公开客户端；仅在你自行注册 Azure 应用时填写。',
   );
+  String get microsoftClientSettingsTitle =>
+      _pick('Microsoft OAuth client', 'Microsoft OAuth 客户端');
+  String get microsoftClientSettingsBody => _pick(
+    'Microsoft shows the registered app name on its sign-in page. The built-in public client belongs to Prism Launcher, so that name appears during sign-in. '
+        'To show your own app name (for example Dopllon), register a free Azure app with "Allow public client flows" enabled, then paste its Application (client) ID here. '
+        'The redirect URI does not need to be registered for loopback sign-in.',
+    'Microsoft 会在登录页显示 OAuth 应用的注册名称。内置公开客户端属于 Prism Launcher，因此登录页会显示这个名称。'
+        '如果想显示自己的应用名（例如 Dopllon），请在 Azure 免费注册一个启用“允许公共客户端流”的应用，'
+        '再把它的“应用程序(客户端) ID”填到这里。回环登录不需要额外注册重定向 URI。',
+  );
+  String get microsoftClientSettingsSaved =>
+      _pick('Microsoft OAuth client updated.', 'Microsoft OAuth 客户端已更新。');
+  String get microsoftClientBuiltinNotice => _pick(
+    'The Microsoft sign-in page shows the built-in public client name “Prism Launcher”. '
+        'To show your own app name (e.g. Dopllon), register an Azure app and enter its client ID here.',
+    'Microsoft 登录页会显示内置公开客户端的注册名“Prism Launcher”。'
+        '如果想显示自己的应用名（例如 Dopllon），可在 Azure 注册应用后把客户端 ID 填在这里。',
+  );
+  String get openAzurePortal =>
+      _pick('Open Azure app registrations', '打开 Azure 应用注册');
   String get loginModeLabel =>
       _pick('Microsoft sign-in method', 'Microsoft 登录方式');
   String get loginModeBrowser => _pick('Browser (one click)', '浏览器一键登录');

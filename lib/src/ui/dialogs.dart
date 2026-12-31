@@ -941,6 +941,152 @@ class _SkinSiteLoginDialogState extends State<_SkinSiteLoginDialog> {
   }
 }
 
+Future<void> showMicrosoftClientIdDialog(
+  BuildContext context,
+  LauncherController controller,
+) async {
+  final saved = await showDialog<bool>(
+    context: context,
+    builder: (_) => _MicrosoftClientIdDialog(controller: controller),
+  );
+  if (saved == true && context.mounted) {
+    showAppSnackBar(
+      context,
+      AppStrings.resolve(controller.settings.language)
+          .microsoftClientSettingsSaved,
+    );
+  }
+}
+
+class _MicrosoftClientIdDialog extends StatefulWidget {
+  const _MicrosoftClientIdDialog({required this.controller});
+
+  final LauncherController controller;
+
+  @override
+  State<_MicrosoftClientIdDialog> createState() =>
+      _MicrosoftClientIdDialogState();
+}
+
+class _MicrosoftClientIdDialogState extends State<_MicrosoftClientIdDialog> {
+  late final TextEditingController _id;
+  String? _error;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _id = TextEditingController(
+      text: widget.controller.settings.microsoftClientId ?? '',
+    );
+  }
+
+  @override
+  void dispose() {
+    _id.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      final value = _id.text.trim();
+      await widget.controller.setMicrosoftClientId(
+        value.isEmpty ? null : value,
+      );
+      if (mounted) {
+        Navigator.of(context).pop(true);
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = describeError(error);
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppStrings.resolve(widget.controller.settings.language);
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    return AlertDialog(
+      icon: const BrandIconTile(brand: 'microsoft', size: 44, iconSize: 24),
+      title: Text(strings.microsoftClientSettingsTitle),
+      content: SizedBox(
+        width: 520,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                strings.microsoftClientSettingsBody,
+                style: text.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  height: 1.5,
+                ),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                key: const ValueKey('microsoft-client-id-input'),
+                controller: _id,
+                onSubmitted: (_) => _save(),
+                decoration: InputDecoration(
+                  labelText: strings.microsoftClientIdLabel,
+                  hintText: 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
+                  helperText: strings.microsoftClientIdHint,
+                  helperMaxLines: 3,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () => openExternalUrl(
+                    'https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade',
+                  ),
+                  icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                  label: Text(strings.openAzurePortal),
+                ),
+              ),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    _error!,
+                    style: text.bodyMedium?.copyWith(color: scheme.error),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.of(context).pop(false),
+          child: Text(strings.cancel),
+        ),
+        FilledButton(
+          onPressed: _saving ? null : _save,
+          child: _saving
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Text(strings.save),
+        ),
+      ],
+    );
+  }
+}
+
 /// Opens a validated external https URL in the desktop's browser without
 /// passing it through a shell. Returns false when no opener is available.
 Future<bool> openExternalUrl(String url) async {

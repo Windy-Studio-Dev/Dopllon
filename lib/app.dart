@@ -47,8 +47,14 @@ class DopllonApp extends StatelessWidget {
             locale: locale,
             supportedLocales: const [Locale('en'), Locale('zh')],
             localizationsDelegates: GlobalMaterialLocalizations.delegates,
-            theme: buildDopllonTheme(Brightness.light),
-            darkTheme: buildDopllonTheme(Brightness.dark),
+            theme: buildDopllonTheme(
+              Brightness.light,
+              language: controller.settings.language,
+            ),
+            darkTheme: buildDopllonTheme(
+              Brightness.dark,
+              language: controller.settings.language,
+            ),
             themeMode: themeMode,
             scrollBehavior: const NoGlowScrollBehavior(),
             home: controller.initializing

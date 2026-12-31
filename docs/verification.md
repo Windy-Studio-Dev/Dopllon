@@ -23,8 +23,8 @@
 | Dart / Flutter 单元测试 | `flutter test test --no-pub --concurrency=1` | **62 passed** |
 | 下载器 / 原生核心集成测试 | 完整单元测试中的 `download_manager_test.dart` | **5 passed**（加载真实 `dopllon_core.dll`） |
 | 回环 OAuth 单元测试 | `loopback_auth_test.dart` | **6 passed**（4 回环 + 2 授权码交换） |
-| Windows UI 集成测试 | `flutter test integration_test\app_smoke_test.dart -d windows --reporter expanded` | **1 passed**；10 张截图；含真实启动游戏、每实例设置、中英文检查 |
-| Windows Release 构建 | `flutter build windows --release --no-pub` | **成功**（146.4 s；`app.so` 为 19:52 新产物） |
+| Windows UI 集成测试 | `flutter test integration_test\app_smoke_test.dart -d windows --reporter expanded` | **1 passed**；11 张截图；含真实启动游戏、每实例设置、中英文检查、下载页与本地 Mod 管理 |
+| Windows Release 构建 | `flutter build windows --release --no-pub` | **成功**（128.7 s；`app.so` 为 20:53 新产物） |
 
 62 项 Dart 测试的构成：`models_test.dart` 9 项、`settings_source_test.dart` 5 项、
 `l10n_settings_test.dart` 11 项、`loopback_auth_test.dart` 6 项、`auth_test.dart` 25 项、
@@ -86,7 +86,7 @@ URL 中的 `client_id=c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb`，与此前内置的
 
 - **结构**：删除与开始页重复的“概览”；左侧 232 px **白色分组侧栏**（GAME / ACCOUNT /
   LAUNCHER 三组小号文字分类、细线图标 38 px 行高、单一浅蓝 `primaryContainer` 选中态、
-  底部简单边框账户卡），另有“安装新版本”行；右侧 42 px 干净标题栏 + 纯 `surface`
+  底部简单边框账户卡），导航含“下载”页；右侧 42 px 干净标题栏 + 纯 `surface`
   背景。窄窗口（<1080 px）侧栏自动收缩为 76 px 图标轨。
 - **颜色**：去掉 vibrant 调色、蓝紫渐变、页面光晕、白色半透明高光胶囊。只有一个海蓝
   强调色 `#1469E8`（`primary`、浅蓝 `primaryContainer #E3EEFF`）与中性灰蓝 surface
@@ -102,8 +102,8 @@ URL 中的 `client_id=c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb`，与此前内置的
   元信息、`当前` 蓝色小标记）。
 - **其他页面**沿用统一的 16 px 白卡与灰色 surface：账户页、设置页、每实例对话框与
   模组页不再有彩色强调块。
-- `docs/screenshots/` 的 10 张截图由集成测试重新生成（`home_installed.png`、
-  `home_zh.png`、`accounts.png`、`library.png`、`instance_settings.png`、`mods.png`、
+- `docs/screenshots/` 的 11 张截图由集成测试重新生成（`home_installed.png`、
+  `home_zh.png`、`accounts.png`、`library.png`、`instance_settings.png`、`download.png`、`mods.png`、
   `settings.png`、`settings_downloads.png`、`settings_performance.png`、
   `home_running.png`）；旧 `overview.png` / `overview_zh.png` 已删除。
 - 截图与集成测试使用的账号名从 `DopllonSmoke` 改为更自然的 `Alex`（只改隔离的冒烟
@@ -145,7 +145,7 @@ $env:DOPLLON_SMOKE_VERSION='26.4.1'
 ```
 
 流程：启动应用 → 账户页（已有账户时跳过添加）→ 开始游戏（等待 Java 25 与 Manual 来源，
-截图 `home_installed.png`）→ 游戏库（截图并打开每实例设置对话框，截图后取消）→ 模组
+截图 `home_installed.png`）→ 游戏库（截图并打开每实例设置对话框，截图后取消）→ 下载页（搜索/筛选/版本列表，截图 `download.png`）→ 模组（本地 Mod 管理）
 → 设置（Java / 下载 / 性能 / 通用）→ 外观切换「简体中文」→ 开始游戏（断言
 「管理」「离线账户」等并确认无英文碎片，截图 `home_zh.png`）→ 账户页（断言中文文案，
 无 `Add account`）→ 返回开始页并点击 `home-launch-button` → 等待
@@ -154,7 +154,7 @@ $env:DOPLLON_SMOKE_VERSION='26.4.1'
 本轮日志：
 
 ```
-Building Windows application... 49.4s
+Building Windows application... 37.2s
 √ Built build\windows\x64\runner\Debug\dopllon.exe
 SCREENSHOT accounts.png -> E:\Dopllon-Launcher\docs\screenshots\accounts.png
 SCREENSHOT home_installed.png -> E:\Dopllon-Launcher\docs\screenshots\home_installed.png
@@ -166,7 +166,7 @@ SCREENSHOT settings_downloads.png -> E:\Dopllon-Launcher\docs\screenshots\settin
 SCREENSHOT settings_performance.png -> E:\Dopllon-Launcher\docs\screenshots\settings_performance.png
 SCREENSHOT home_zh.png -> E:\Dopllon-Launcher\docs\screenshots\home_zh.png
 SCREENSHOT home_running.png -> E:\Dopllon-Launcher\docs\screenshots\home_running.png
-00:21 +1: All tests passed!
+00:23 +1: All tests passed!
 ```
 
 截图通过测试内的 `RepaintBoundary.toImage` 捕获，不使用系统级鼠标/键盘输入。集成测试
@@ -177,11 +177,11 @@ Temurin 25；测试结束后非正式数据之外的正式 `%APPDATA%\Dopllon` �
 
 ```
 flutter build windows --release --no-pub
-Building Windows application... 146.4s
+Building Windows application... 128.7s
 √ Built build\windows\x64\runner\Release\dopllon.exe
 ```
 
-本轮 `build/windows/x64/runner/Release/data/app.so`（19:52:59）为新构建；`dopllon_core.dll`
+本轮 `build/windows/x64/runner/Release/data/app.so`（20:53:52）为新构建；`dopllon_core.dll`
 本轮未改 C++，保持 12-27 产物。未做 Release 包在桌面会话中的人工双击目视复核。
 
 ## 6. 仍未验证 / 边界
@@ -198,3 +198,30 @@ Building Windows application... 146.4s
 - 平台验证仅 Windows x64；Linux/macOS 未在该平台构建。
 - 请继续遵守低并发原则：`--concurrency=1`、`CMAKE_BUILD_PARALLEL_LEVEL=2`，同一时间
   只跑一个重型任务。
+
+## 7. 第五轮补充（2026-12-31 晚）
+
+- **小屏适配**：`main.dart` 用 `screen_retriever` 取主显示器工作区：本机 1366×768 / 工作区
+  1366×728 → 默认窗口 1280×680（集成测试截图 1264×671），最小 860×560。旧固定
+  1360×860 会把窗口下半截挤出屏幕。宽度 <1080 px 时侧栏收缩为 76 px 图标轨；开始页
+  内容宽度 <860 px 时玩家/环境卡改为单列。所有页面仍可纵向滚动。
+- **字体**：`buildDopllonTheme` 按语言设置 Windows 原生字体：中文 `Microsoft YaHei UI`，
+  英文 `Segoe UI`（回退 `Microsoft YaHei` / `Segoe UI`）；标题改为 `headlineMedium`
+  与 w600–700，不再使用超粗标题，界面明显更接近原生桌面程序。
+- **下载页**（新增 `download_page.dart`）：真实 `controller.versions` 列表，搜索框 +
+  全部/正式版/快照筛选、版本数、安装状态、安装/启动按钮、刷新列表与安装进度/错误。
+  集成测试打开该页并截图 `download.png`（11 张截图）。
+- **本地 Mod 管理**（重写 `mods_page.dart`）：列出所选实例 `mods/` 文件与大小、导入本地
+  `.jar`（同名拒绝、不覆盖）、打开 Mod 文件夹、确认后删除单个文件；在线 Mod 搜索与
+  加载器安装仍明确未接入。集成测试验证页面标题、导入按钮与实例名并截图 `mods.png`。
+- **Microsoft 登录显示名**：内置公开客户端的 Microsoft 注册名是 **Prism Launcher**，
+  登录页显示这个名字。账户页新增小字说明与「Microsoft OAuth 客户端」对话框：可填写
+  自己在 Azure 注册的公共客户端 ID（启用“允许公共客户端流”）来显示自己的应用名；
+  也可用 `DOPLLON_MS_CLIENT_ID`。内置 ID 的行为、回环路径与令牌交换未变——**仍未用
+  真实账号完成整条登录链路**；要显示 Dopllon 需要在项目所有者的 Microsoft 账号下注册
+  Azure 应用并提供客户端 ID，这一步不能由客户端代码自行完成。
+- 本轮重新运行：`flutter analyze` 无问题；Dart 单测 62 passed（带真实 `dopllon_core.dll`）；
+  UI 集成测试 1 passed（37.2 s 构建、11 张截图）；Release 构建成功 128.7 s，`app.so`
+  20:53:52。C++ 未改，仍 462 checks / 0 failures。
+- 第一次 Release 构建因残留 MSBuild / java 进程使 Dart 无法创建 worker 线程
+  （`Could not start thread DartWorker: 22`）而失败；停掉残留进程后重跑成功，代码无改动。

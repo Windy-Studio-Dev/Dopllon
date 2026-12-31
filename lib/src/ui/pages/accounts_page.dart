@@ -203,6 +203,28 @@ class AccountsPage extends StatelessWidget {
                   );
                 },
               ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Text(
+                      strings.microsoftClientBuiltinNotice,
+                      style: text.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  TextButton.icon(
+                    key: const ValueKey('microsoft-client-settings'),
+                    onPressed: () =>
+                        showMicrosoftClientIdDialog(context, controller),
+                    icon: const Icon(Icons.tune_rounded, size: 17),
+                    label: Text(strings.microsoftClientSettingsTitle),
+                  ),
+                ],
+              ),
               if (accounts.isNotEmpty) ...[
                 const SizedBox(height: 26),
                 Row(

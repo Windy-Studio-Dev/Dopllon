@@ -348,7 +348,7 @@ POSIX 分支为 `pipe` + 两次 `fork` + `setsid`，孙进程重定向 stdin/std
   服务与真实 `dopllon_core.dll`，覆盖下载→校验→发布、重复跳过、已有文件冲突、坏摘要
   不落目标、路径穿越、不同卷的目标（共 5 项）。本轮 Dart/Flutter 测试合计 **62 项**。
   `integration_test/app_smoke_test.dart` 驱动真实桌面应用走账户→首页→游戏库→每实例
-  设置→模组→设置（含下载、性能）→切换中文并检查首页/账户页→启动的流程，并导出 10 张
+  设置→模组→设置（含下载、性能）→切换中文并检查首页/账户页→启动的流程，并导出 11 张
   UI 截图（需预置冒烟实例与 Java）。
 - **真实冒烟**：`tool/smoke_minecraft.dart --install-only` 在独立数据目录完整下载当前
   正式版 26.4.1（5483 个受管文件、约 618 MB），`--launch-only` 以离线账户启动独立
@@ -387,7 +387,7 @@ Minecraft 文字标志、默认 Steve 皮肤与游戏品牌属于 Mojang Studios
 ## 14. 界面层速览
 
 - `lib/src/ui/shell.dart`：参考 HMCL / PCL2-CE 的简洁壳层。白色分组侧栏（Dopllon
-  徽标与名称、GAME / ACCOUNT / LAUNCHER 分类、开始游戏 / 游戏库 / 模组 / 安装新版本 /
+  徽标与名称、GAME / ACCOUNT / LAUNCHER 分类、开始游戏 / 游戏库 / 模组 / 下载 /
   账户 / 设置、底部当前账户卡），≥1080 px 为 232 px 展开侧栏，窄窗口收缩为 76 px
   图标栏；右侧是 42 px 干净标题栏（空白拖动区、主题/帮助与窗口按钮），下方直接是
   纯 `surface` 背景，没有页面光晕。之前的“概览”页因与开始页重复而删除。
@@ -399,6 +399,17 @@ Minecraft 文字标志、默认 Steve 皮肤与游戏品牌属于 Mojang Studios
   并排的白色玩家卡片（浅灰皮肤底板、账户名与一行类型/验证/皮肤说明）与运行环境卡
   （Java、内存、游戏目录）；已安装版本列表与空状态；启动结果由控制器管理，UI 不
   持有 Java 进程对象。窄窗口自动改为单列。
+- `lib/src/ui/pages/download_page.dart`：独立下载页。读取 `controller.versions`
+  渲染可搜索、可筛选（全部/正式版/快照）的版本列表，显示安装状态与日期，未安装行
+  提供“安装”（会先选择目标再调用 `installTarget`），已安装行提供“启动”；顶部显示
+  安装进度/错误。安装仍完全走既有的校验、无覆盖发布与跨卷回退流程。
+- `lib/src/ui/pages/mods_page.dart`：本地 Mod 管理（所选实例 `mods/` 目录）。列出
+  `.jar` 文件名与大小、导入本地文件（同名拒绝）、打开文件夹、确认后删除单个文件；
+  不进行网络下载，也没有加载器安装的假入口。
+- `lib/main.dart`：启动时用 `screen_retriever` 读取主显示器工作区，窗口限制为工作区
+  内（1366×768 屏默认 1280×680，最小 860×560），避免旧 1360×860 窗口超出笔记本屏幕。
+- `lib/src/ui/theme.dart` 的 `buildDopllonTheme` 接受界面语言：Windows 上中文用
+  `Microsoft YaHei UI`、英文用 `Segoe UI`；并保留 `Microsoft YaHei` 回退。
 - `lib/src/ui/pages/settings_page.dart`：M3 分区设置页（Java、游戏、下载、性能、通用、
   外观、关于）；“下载”分区提供官方源 / BMCLAPI 分段切换、系统目录选择、恢复默认与
   版本隔离开关；“性能”分区提供 GC、大页、窗口大小、全屏、启动确认、退出提醒、下载
@@ -407,7 +418,9 @@ Minecraft 文字标志、默认 Steve 皮肤与游戏品牌属于 Mojang Studios
   打开游戏文件夹），通过 `LauncherController.updateInstanceOptions` 原子保存。
 - `lib/src/ui/pages/accounts_page.dart`、`lib/src/ui/dialogs.dart`：账户页与各登录 /
   离线账户 / 版本选择 / Java 路径对话框，包含 Microsoft 回环浏览器一键登录（默认）、
-  设备代码回退（打开浏览器、复制代码、取消/超时/错误）与皮肤站 Yggdrasil 表单。
+  设备代码回退（打开浏览器、复制代码、取消/超时/错误）、皮肤站 Yggdrasil 表单，以及
+  「Microsoft OAuth 客户端」对话框（填写自己 Azure 应用的客户端 ID，替换内置公开
+  客户端在登录页显示的 Prism Launcher 名称）。
 - `lib/src/l10n/app_strings.dart`：English / 简体中文字符串表与语言解析；
   `lib/src/services/auth/microsoft_loopback_auth.dart`：本机回环 OAuth + PKCE。
 - `lib/src/ui/widgets/minecraft_visuals.dart`、`player_skin.dart`：官方 Minecraft

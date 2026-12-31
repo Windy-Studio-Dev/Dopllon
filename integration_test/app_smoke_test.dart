@@ -167,16 +167,35 @@ void main() {
         description: 'instance settings dialog closed',
       );
 
+      // ---- Download page: real manifest list with search/filter controls.
+      await tester.tap(key('nav-download'));
+      await tester.pump(const Duration(milliseconds: 350));
+      await pumpUntil(
+        tester,
+        () =>
+            find
+                .text(stringsFor(tester).downloadPageTitle)
+                .evaluate()
+                .isNotEmpty &&
+            find.text(seedVersion).evaluate().isNotEmpty,
+        description: 'download page with version list',
+      );
+      await capture(tester, 'download.png');
+      expect(tester.takeException(), isNull);
+
       // ---- Mods roadmap.
       await tester.tap(key('nav-mods'));
       await tester.pump(const Duration(milliseconds: 350));
       await pumpUntil(
         tester,
-        () => find
-            .text(stringsFor(tester).modsRoadmapTitle)
-            .evaluate()
-            .isNotEmpty,
-        description: 'mods roadmap page',
+        () =>
+            key('mods-page').evaluate().isNotEmpty &&
+            find
+                .text(stringsFor(tester).modsImportAction)
+                .evaluate()
+                .isNotEmpty &&
+            find.text('Minecraft $seedVersion').evaluate().isNotEmpty,
+        description: 'local mods page',
       );
       await capture(tester, 'mods.png');
       expect(tester.takeException(), isNull);

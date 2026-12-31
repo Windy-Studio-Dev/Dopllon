@@ -10,8 +10,8 @@ import '../error_text.dart';
 import '../l10n/app_strings.dart';
 import '../models/models.dart';
 import '../state/launcher_controller.dart';
-import 'dialogs.dart';
 import 'pages/accounts_page.dart';
+import 'pages/download_page.dart';
 import 'pages/home_page.dart';
 import 'pages/library_page.dart';
 import 'pages/mods_page.dart';
@@ -35,7 +35,7 @@ class _DopllonShellState extends State<DopllonShell> {
   SettingsSection _settingsSection = SettingsSection.java;
 
   void _selectIndex(int index) {
-    if (index == _index || index < 0 || index > 4) {
+    if (index == _index || index < 0 || index > 5) {
       return;
     }
     setState(() => _index = index);
@@ -48,13 +48,6 @@ class _DopllonShellState extends State<DopllonShell> {
         _settingsSection = section;
       }
     });
-  }
-
-  Future<void> _openInstallPicker() async {
-    final selected = await chooseTargetVersion(context, widget.controller);
-    if (selected && mounted) {
-      setState(() => _index = 0);
-    }
   }
 
   Future<void> _cycleTheme() async {
@@ -88,7 +81,6 @@ class _DopllonShellState extends State<DopllonShell> {
                 extended: extended,
                 selectedIndex: _index,
                 onSelect: _selectIndex,
-                onInstall: controller.busy ? null : _openInstallPicker,
               ),
               Expanded(
                 child: Column(
@@ -113,7 +105,7 @@ class _DopllonShellState extends State<DopllonShell> {
                             LibraryPage(
                               controller: controller,
                               onNavigate: _selectIndex,
-                              onInstallNew: _openInstallPicker,
+                              onInstallNew: () => _selectIndex(5),
                             ),
                             ModsPage(controller: controller),
                             AccountsPage(controller: controller),
@@ -124,6 +116,7 @@ class _DopllonShellState extends State<DopllonShell> {
                                 setState(() => _settingsSection = section);
                               },
                             ),
+                            DownloadPage(controller: controller),
                           ],
                         ),
                       ),
@@ -149,7 +142,6 @@ class _Sidebar extends StatelessWidget {
     required this.extended,
     required this.selectedIndex,
     required this.onSelect,
-    required this.onInstall,
   });
 
   final LauncherController controller;
@@ -157,7 +149,6 @@ class _Sidebar extends StatelessWidget {
   final bool extended;
   final int selectedIndex;
   final ValueChanged<int> onSelect;
-  final VoidCallback? onInstall;
 
   @override
   Widget build(BuildContext context) {
@@ -226,14 +217,13 @@ class _Sidebar extends StatelessWidget {
               showRunningDot: i == 0 && controller.hasRunningGame,
             ),
           _SidebarDestination(
-            key: const ValueKey('sidebar-install'),
-            icon: Icons.add_rounded,
-            selectedIcon: Icons.add_rounded,
-            label: strings.installNewVersion,
+            key: const ValueKey('nav-download'),
+            icon: Icons.file_download_outlined,
+            selectedIcon: Icons.file_download_rounded,
+            label: strings.downloadsSection,
             extended: extended,
-            selected: false,
-            enabled: onInstall != null,
-            onTap: onInstall,
+            selected: selectedIndex == 5,
+            onTap: () => onSelect(5),
           ),
           if (extended)
             _SidebarGroupLabel(strings.navGroupAccount)
@@ -329,7 +319,6 @@ class _SidebarDestination extends StatelessWidget {
     required this.extended,
     required this.selected,
     required this.onTap,
-    this.enabled = true,
     this.showRunningDot = false,
   });
 
@@ -339,13 +328,13 @@ class _SidebarDestination extends StatelessWidget {
   final bool extended;
   final bool selected;
   final VoidCallback? onTap;
-  final bool enabled;
   final bool showRunningDot;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
+    final enabled = onTap != null;
     final fg = selected
         ? scheme.primary
         : (enabled

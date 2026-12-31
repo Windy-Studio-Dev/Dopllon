@@ -54,7 +54,7 @@ class LibraryPage extends StatelessWidget {
               if (instances.isEmpty)
                 _EmptyLibrary(
                   strings: strings,
-                  onInstall: onInstallNew ?? () => onNavigate(1),
+                  onInstall: onInstallNew ?? () => onNavigate(5),
                 )
               else
                 Column(
