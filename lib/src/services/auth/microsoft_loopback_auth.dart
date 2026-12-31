@@ -39,17 +39,18 @@ class LoopbackAuthTimeout implements Exception {
 /// `127.0.0.1` receives Microsoft's redirect, then the launcher exchanges the
 /// code for tokens.
 ///
-/// Like Prism's login library, the same fixed `state` is used as PKCE
-/// `code_verifier`. Microsoft ignores `code_challenge` for public clients but
-/// rejects missing `state`; the browser is opened by the caller with the URL
-/// returned from [authorize], while [waitForCode] resolves when the callback
-/// arrives. Only one request is waited for per flow.
+/// The built-in public client ID (the same one PrismLauncher uses) is
+/// registered for `http://localhost:<port>/` / `http://127.0.0.1:<port>/`
+/// at the root path. A custom `/auth/callback` path is rejected by Microsoft
+/// with `invalid_request` ("redirect_uri ... does not match ..."), so the
+/// default callback path is `/`. PKCE S256 and a per-flow random `state` are
+/// sent as usual.
 class MicrosoftLoopbackAuth {
   MicrosoftLoopbackAuth({
     this.authorizeUrl =
         'https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize',
     this.scope = 'XboxLive.signin offline_access',
-    this.redirectPath = '/auth/callback',
+    this.redirectPath = '/',
     Future<void> Function(Uri uri)? openBrowser,
     this.timeout = const Duration(minutes: 10),
     int Function()? randomSeed,

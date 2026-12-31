@@ -29,13 +29,32 @@ Dopllon 目前聚焦 **Minecraft: Java Edition**：一键安装原版、实例�
 标准 M3 组件、Material Icons 与字体层级；旧版固定深色分栏与自造图标已被取代。自定义
 仅保留在游戏身份与任务所需的克制范围内；规则见 [界面与设计](docs/design.md)。
 [docs/screenshots](docs/screenshots/) 的截图已由本轮的 Material 3 集成测试重新生成，
-包括概览（英文/中文）、开始游戏、游戏库、账户、设置、下载设置、性能设置和运行状态。
+包括开始游戏（英文/中文）、游戏库、账户、设置、下载设置、性能设置和运行状态。
 
+### 2026-12-31 追加修复
+
+- **Microsoft 一键登录的回调地址**：内置公开客户端只接受**根路径**回环回调
+  （`http://127.0.0.1:<port>/` 或 `http://localhost:<port>/`）；之前使用的
+  `/auth/callback` 会被 Microsoft 拒绝为 `invalid_request`。现已把默认回调改为根路径
+  （`MicrosoftLoopbackAuth.redirectPath = '/'`），并对真实 Microsoft 授权端点做了探测：
+  根路径地址返回正常登录页，`/auth/callback` 才会报 `redirect_uri` 无效。仍需用真实
+  账号完成“登录 → 启动 → 进服”的端到端验证。
+- **BMCLAPI 安装 HTTP 404**：BMCLAPI 不镜像 `piston-data` 的 log4j 配置对象
+  （`assets/log_configs/client-1.21.2.xml`）。现在 `loggingConfig` 始终从 Mojang 官方
+  HTTPS 获取（仍按版本元数据中的 SHA-1 校验），其余文件仍走所选镜像；新增单元测试覆盖。
+- **界面继续重做**：移除与开始页重复的“概览”页；改为**品牌侧栏**（徽标、安装按钮、
+  五个导航项、底部账户卡与主题/帮助按钮）、**蓝紫渐变启动主卡**、并排的玩家/环境卡片；
+  使用 Material 3 `vibrant` 色调方案、更醒目的标题、更圆润的卡片与轻量主题色页面背景；
+  实例列表行、实例设置和导航选中态一并重做。
+- **彻底清理中文界面里的英文碎片**：账户类型 / 皮肤 / 验证标签、实例行与管理按钮、
+  登录 / 离线 / 皮肤站 / 版本选择 / Java 对话框、Java 设置分区、关于分区、启动画面
+  与启动错误页均已中英双语化；相对时间与 Java 来源（手动指定 / 系统目录…）也按语言
+  显示。集成测试在切换到中文后断言首页与账户页不再出现 `Manage`、`Offline` 等碎片。
 ## 已经能做什么
 
 | 能力 | 状态 | 说明 |
 | --- | --- | --- |
-| 界面与主题 | ✅ 本轮已验证 | Material Design 3 主题、扩展导航轨、概览仪表盘、标准卡片/按钮/表单与 Material Icons；本轮集成测试通过，截图已更新。 |
+| 界面与主题 | ✅ 本轮已验证 | Material Design 3 主题、自绘品牌侧栏、渐变启动主卡、重新设计的玩家/环境卡片、标准 M3 组件与 Material Icons；本轮集成测试通过，截图已更新。 |
 | Minecraft Java 原版安装 | ✅ 可用（v0.1 已验证） | 从版本清单选择正式版/快照，解析平台规则，下载客户端、库、资源索引与 5000+ 资源对象；支持旧格式 native jar 解压。官方源路径已在上一里程碑验证。 |
 | 离线账户 | ✅ 可用 | 3–16 位玩家名，本地生成 UUID v3（`OfflinePlayer:<name>`），可多账户切换。 |
 | 启动游戏 | ✅ 可用 | C++ 核心构建 JVM/游戏参数，校验 Java 主版本，独立进程启动，日志重定向到启动器数据目录。 |
@@ -44,7 +63,7 @@ Dopllon 目前聚焦 **Minecraft: Java Edition**：一键安装原版、实例�
 | 版本选择 | ✅ 可用 | 支持搜索 / 正式版 / 快照筛选；记住当前安装目标。 |
 | 文件保护 | ✅ 可用 | 无论官方源还是镜像，已有文件只做只读校验，不匹配就停止并报告；新文件先验证 SHA-1，再原子发布到目标位置。 |
 | 进程隔离 | ✅ 可用 | 启动器关闭或崩溃不结束游戏；重新打开后按持久化 PID 识别运行中的游戏，并阻止重复安装/启动。 |
-| Microsoft 账户 | 🚧 服务与 UI 完成，待真实登录验证 | 默认**浏览器一键登录**（OAuth 2.0 Authorization Code + PKCE，本地回环回调 `http://127.0.0.1:<port>/auth/callback`，类似 HMCL / PCL2）；失败或可在设置中选择设备代码回退。内置公开的 Minecraft 公共客户端 ID，也可用 `DOPLLON_MS_CLIENT_ID` 或设置覆盖。→ Xbox Live → XSTS → Minecraft 服务令牌链；令牌只存 Windows Credential Manager。回环、授权码交换、设备代码、Xbox/XSTS/Minecraft 交换与错误均用 Mock HTTP 单元测试覆盖。真实账号登录未验证。 |
+| Microsoft 账户 | 🚧 服务与 UI 完成，待真实登录验证 | 默认**浏览器一键登录**（OAuth 2.0 Authorization Code + PKCE，本地回环回调 `http://127.0.0.1:<port>/`（根路径；内置公开客户端的注册回调），类似 HMCL / PCL2）；失败或可在设置中选择设备代码回退。内置公开的 Minecraft 公共客户端 ID，也可用 `DOPLLON_MS_CLIENT_ID` 或设置覆盖。→ Xbox Live → XSTS → Minecraft 服务令牌链；令牌只存 Windows Credential Manager。回环、授权码交换、设备代码、Xbox/XSTS/Minecraft 交换与错误均用 Mock HTTP 单元测试覆盖。真实账号登录未验证。 |
 | 皮肤站 / Yggdrasil 账户 | 🚧 服务与 UI 完成，待真实站点验证 | 支持皮肤站 API Root 登录、保存 token、获取 authlib-injector（官方元数据 + SHA-256 校验）并在启动时注入。登录错误/缓存/启动参数已用单元测试覆盖。尚未用真实皮肤站账号做端到端验证。 |
 | 下载源 | ✅ 设置与路由已验证 | 设置中可切换 Mojang 官方源与 BMCLAPI 镜像；设置页集成测试与 URL 重写单元测试通过。所有文件仍必须通过 Mojang 元数据中的 SHA-1 与大小校验；真实使用 BMCLAPI 完成整套安装仍待验证。 |
 | 游戏下载目录 | ✅ 目录选择已验证 | 可用系统目录选择器选择后续安装的游戏根目录，只改变之后的安装位置，不移动已有实例；设置页集成测试与路径单元测试通过。更改目录后的全新安装仍待真实验证。 |
@@ -177,9 +196,9 @@ flutter test
 不覆盖发布、进程独立启动等。
 
 本轮实际结果：C++ **462 checks / 0 failures**（新增跨卷发布用例）；Dart/Flutter
-单元测试 **61 项全部通过**（`flutter test --concurrency=1`，包含回环 OAuth、语言与
+单元测试 **62 项全部通过**（`flutter test --concurrency=1`，包含回环 OAuth、语言与
 性能字段、每实例选项、跨卷发布等新增用例）；`flutter analyze` 无问题；Windows UI
-集成测试通过并真实启动游戏，导出 **11 张截图**（新增概览、中文界面、性能设置与每实例设置）。
+集成测试通过并真实启动游戏，导出 **10 张截图**（含英文与中文首页、性能设置与每实例设置）。
 Windows Release 构建与详细命令见 [验证记录](docs/verification.md)。上一里程碑
 （v0.1.0）的 457 checks / 13 项 Dart 测试仍作为历史基线保留。
 
@@ -263,8 +282,8 @@ THIRD_PARTY_NOTICES.md  第三方图标、字体、品牌素材与数据服务�
   Mojang 协议。后续将抽离 `GameProvider` 接口，使其他游戏、其他加载器和 Mod 平台能
   复用实例、下载、Java 检测与进程保护的公共基础。
 - **界面**：按严格的 Material Design 3 重做，使用语义颜色角色、标准组件、Material
-  图标与 `TextTheme`；旧版深色三区与固定右侧档案栏已被取代。新增**概览仪表盘**
-  （账户/版本/Java/下载四张统计卡 + 快捷操作 + 安全提示）、每实例设置对话框与
+  图标与 `TextTheme`；旧版深色三区与固定右侧档案栏已被取代。新增**品牌侧栏**
+  （品牌徽标 + 安装按钮 + 五个导航项 + 底部账户卡）、**渐变启动主卡**、每实例设置对话框与
   「性能」设置分区；借鉴 HMCL / PCL2 的工程与交互（版本隔离布局、一键微软登录、
   便携目录、性能选项），但视觉保持自己的 M3 设计语言。Minecraft 与 Java 使用
   正式品牌图形；角色档案从账户数据派生，离线账户明确显示默认皮肤，不做虚假承诺。
@@ -345,9 +364,9 @@ The current milestone adds:
   follows the platform locale (Chinese platforms show Chinese, everything else
   defaults to English).
 
-Verification this round: `flutter analyze` clean; 61 Dart/Flutter unit tests
+Verification this round: `flutter analyze` clean; 62 Dart/Flutter unit tests
 passing (`--concurrency=1`); C++ 462 checks / 0 failures; Windows integration
-flow passing with real launch and 11 screenshots (English, Chinese, per-instance settings). Real
+flow passing with real launch and 10 screenshots (English, Chinese, per-instance settings). Real
 online sign-in, a full BMCLAPI install and a real cross-volume large install
 still need end-to-end checks. Windows is the only verified desktop platform.
 Mod management remains on the roadmap. Licensed under LGPL-3.0-or-later.

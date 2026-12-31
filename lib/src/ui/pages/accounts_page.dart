@@ -291,7 +291,7 @@ class _ActiveAccountCard extends StatelessWidget {
                         ),
                       ),
                       Chip(label: Text(strings.activeAccount)),
-                      Chip(label: Text(accountKindLabel(account.kind))),
+                      Chip(label: Text(strings.accountKind(account.kind))),
                     ],
                   ),
                   const SizedBox(height: 4),
@@ -409,7 +409,7 @@ class _AccountRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
                 Text(
-                  '${accountKindLabel(account.kind)} · ${account.compactUuid}',
+                  '${strings.accountKind(account.kind)} · ${account.compactUuid}',
                   style: text.bodySmall,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

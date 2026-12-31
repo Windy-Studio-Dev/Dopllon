@@ -47,4 +47,18 @@ extension DownloadSourceUrls on DownloadSource {
       query: uri.hasQuery ? uri.query : null,
     ).toString();
   }
+
+  /// Routes one install artifact to the selected source.
+  ///
+  /// The log4j configuration (`loggingConfig`) lives on piston-data's
+  /// `/v1/objects/...` path, which BMCLAPI does not mirror (it answers 404).
+  /// It is a tiny signed metadata file served from Mojang's official HTTPS
+  /// host, so keep it on the official URL while every other artifact follows
+  /// the user's source choice.
+  String rewriteFor(String value, {required String kind}) {
+    if (kind == 'loggingConfig') {
+      return value;
+    }
+    return rewrite(value);
+  }
 }

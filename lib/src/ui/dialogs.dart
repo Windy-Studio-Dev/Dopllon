@@ -71,26 +71,25 @@ class _OfflineAccountDialogState extends State<_OfflineAccountDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppStrings.resolve(widget.controller.settings.language);
     return AlertDialog(
       icon: const Icon(Icons.person_add_outlined),
-      title: const Text('Add offline account'),
+      title: Text(strings.addOfflineAccountTitle),
       content: SizedBox(
         width: 420,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Generates an offline UUID locally without contacting Mojang. Great for singleplayer and offline testing.',
-            ),
+            Text(strings.addOfflineAccountBody),
             const SizedBox(height: 16),
             TextField(
               controller: _name,
               autofocus: true,
               onSubmitted: (_) => _submit(),
               decoration: InputDecoration(
-                labelText: 'Player name',
-                helperText: '3–16 letters, digits or underscores',
+                labelText: strings.playerNameLabel,
+                helperText: strings.playerNameHelper,
                 errorText: _error,
               ),
             ),
@@ -100,7 +99,7 @@ class _OfflineAccountDialogState extends State<_OfflineAccountDialog> {
       actions: [
         TextButton(
           onPressed: _saving ? null : () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
+          child: Text(strings.cancel),
         ),
         FilledButton(
           onPressed: _saving ? null : _submit,
@@ -110,7 +109,7 @@ class _OfflineAccountDialogState extends State<_OfflineAccountDialog> {
                   height: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Text('Add and set active'),
+              : Text(strings.addAndSetActive),
         ),
       ],
     );
@@ -176,25 +175,24 @@ class _ManualJavaDialogState extends State<_ManualJavaDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppStrings.resolve(widget.controller.settings.language);
     return AlertDialog(
       icon: const BrandIconTile(brand: 'java', size: 48, iconSize: 28),
-      title: const Text('Specify Java path manually'),
+      title: Text(strings.manualJavaTitle),
       content: SizedBox(
         width: 500,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Enter java.exe, a bin folder, or a Java home folder. The launcher only inspects and tests it; Java is never modified.',
-            ),
+            Text(strings.manualJavaBody),
             const SizedBox(height: 16),
             TextField(
               controller: _path,
               autofocus: true,
               onSubmitted: (_) => _submit(),
               decoration: InputDecoration(
-                labelText: 'Java path',
+                labelText: strings.javaPathLabel,
                 hintText:
                     r'C:\Program Files\Eclipse Adoptium\jre-25\bin\java.exe',
                 errorText: _error,
@@ -207,9 +205,7 @@ class _ManualJavaDialogState extends State<_ManualJavaDialog> {
       actions: [
         TextButton(
           onPressed: _saving ? null : () => Navigator.of(context).pop(false),
-          child: Text(
-            AppStrings.resolve(widget.controller.settings.language).cancel,
-          ),
+          child: Text(strings.cancel),
         ),
         FilledButton(
           onPressed: _saving ? null : _submit,
@@ -219,7 +215,7 @@ class _ManualJavaDialogState extends State<_ManualJavaDialog> {
                   height: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Text('Apply'),
+              : Text(strings.applyButton),
         ),
       ],
     );
@@ -282,6 +278,7 @@ class _VersionPickerDialogState extends State<_VersionPickerDialog> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
+    final strings = AppStrings.resolve(widget.controller.settings.language);
     final all = widget.controller.versions;
     final query = _search.text.trim().toLowerCase();
     final versions = all
@@ -294,7 +291,7 @@ class _VersionPickerDialogState extends State<_VersionPickerDialog> {
     final targetId = widget.controller.targetVersion?.id;
     return AlertDialog(
       icon: const Icon(Icons.layers_outlined),
-      title: const Text('Choose Minecraft version'),
+      title: Text(strings.chooseVersionTitle),
       content: SizedBox(
         width: 620,
         height: 560,
@@ -303,9 +300,9 @@ class _VersionPickerDialogState extends State<_VersionPickerDialog> {
             TextField(
               controller: _search,
               onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(
-                hintText: 'Search versions',
-                prefixIcon: Icon(Icons.search),
+              decoration: InputDecoration(
+                hintText: strings.searchVersionsHint,
+                prefixIcon: const Icon(Icons.search),
               ),
             ),
             const SizedBox(height: 10),
@@ -313,17 +310,17 @@ class _VersionPickerDialogState extends State<_VersionPickerDialog> {
               spacing: 8,
               children: [
                 ChoiceChip(
-                  label: const Text('All'),
+                  label: Text(strings.filterAll),
                   selected: _filter == 'all',
                   onSelected: (_) => setState(() => _filter = 'all'),
                 ),
                 ChoiceChip(
-                  label: const Text('Releases'),
+                  label: Text(strings.filterReleases),
                   selected: _filter == 'release',
                   onSelected: (_) => setState(() => _filter = 'release'),
                 ),
                 ChoiceChip(
-                  label: const Text('Snapshots'),
+                  label: Text(strings.filterSnapshots),
                   selected: _filter == 'snapshot',
                   onSelected: (_) => setState(() => _filter = 'snapshot'),
                 ),
@@ -335,8 +332,8 @@ class _VersionPickerDialogState extends State<_VersionPickerDialog> {
                   ? Center(
                       child: Text(
                         all.isEmpty
-                            ? 'The version list is still loading. Please try again shortly.'
-                            : 'No matching versions',
+                            ? strings.versionListLoading
+                            : strings.noMatchingVersions,
                         style: text.bodyMedium?.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),
@@ -357,10 +354,10 @@ class _VersionPickerDialogState extends State<_VersionPickerDialog> {
                           title: Text(version.id),
                           subtitle: Text(
                             '${version.isRelease
-                                ? 'Release'
+                                ? strings.instanceReleaseLabel
                                 : version.type == 'snapshot'
-                                ? 'Snapshot'
-                                : version.type} · ${formatDate(version.releaseTime)}',
+                                ? strings.instanceSnapshotLabel
+                                : version.type} · ${formatDate(version.releaseTime, chinese: strings.isZh)}',
                           ),
                           onTap: () => Navigator.of(context).pop(version),
                         );
@@ -373,9 +370,7 @@ class _VersionPickerDialogState extends State<_VersionPickerDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(
-            AppStrings.resolve(widget.controller.settings.language).cancel,
-          ),
+          child: Text(strings.cancel),
         ),
       ],
     );
@@ -438,7 +433,7 @@ Future<void> installTargetWithFeedback(
     if (context.mounted) {
       showAppSnackBar(
         context,
-        'Minecraft installed. You can start playing now.',
+        AppStrings.resolve(controller.settings.language).installedSuccess,
       );
     }
   } catch (error) {
@@ -462,7 +457,10 @@ Future<void> launchWithFeedback(
   try {
     await launch();
     if (context.mounted) {
-      showAppSnackBar(context, 'Game started.');
+      showAppSnackBar(
+        context,
+        AppStrings.resolve(controller.settings.language).gameStarted,
+      );
     }
   } on LauncherException catch (error) {
     if (error.code == 'no_account' && context.mounted) {
@@ -471,7 +469,10 @@ Future<void> launchWithFeedback(
         try {
           await launch();
           if (context.mounted) {
-            showAppSnackBar(context, 'Game started.');
+            showAppSnackBar(
+              context,
+              AppStrings.resolve(controller.settings.language).gameStarted,
+            );
           }
         } catch (retryError) {
           if (context.mounted) {
@@ -560,6 +561,9 @@ class _MicrosoftLoginDialogState extends State<_MicrosoftLoginDialog> {
   bool _waiting = false;
   bool _cancelled = false;
 
+  AppStrings get _strings =>
+      AppStrings.resolve(widget.controller.settings.language);
+
   @override
   void initState() {
     super.initState();
@@ -587,7 +591,7 @@ class _MicrosoftLoginDialogState extends State<_MicrosoftLoginDialog> {
     try {
       final id = _clientId.text.trim();
       if (id.isEmpty) {
-        throw LauncherException('Microsoft client ID is required.');
+        throw LauncherException(_strings.microsoftClientIdRequired);
       }
       if (id != widget.controller.microsoftClientId) {
         await widget.controller.setMicrosoftClientId(id);
@@ -600,7 +604,9 @@ class _MicrosoftLoginDialogState extends State<_MicrosoftLoginDialog> {
         _starting = false;
         _code = code;
         _waiting = true;
-        _status = code.message.isNotEmpty ? code.message : 'Open the page in your browser and enter the one-time code below.';
+        _status = code.message.isNotEmpty
+            ? code.message
+            : _strings.microsoftDeviceStatus;
       });
       _poll(code);
     } catch (error) {
@@ -649,7 +655,7 @@ class _MicrosoftLoginDialogState extends State<_MicrosoftLoginDialog> {
     }
     await Clipboard.setData(ClipboardData(text: code));
     if (mounted) {
-      showAppSnackBar(context, 'Code copied.');
+      showAppSnackBar(context, _strings.microsoftCodeCopied);
     }
   }
 
@@ -666,7 +672,7 @@ class _MicrosoftLoginDialogState extends State<_MicrosoftLoginDialog> {
     if (!opened && mounted) {
       showAppSnackBar(
         context,
-        'Could not open the browser automatically. Open the address above manually.',
+        _strings.microsoftBrowserOpenFailed,
         error: true,
       );
     }
@@ -676,10 +682,11 @@ class _MicrosoftLoginDialogState extends State<_MicrosoftLoginDialog> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
+    final strings = _strings;
     final code = _code;
     return AlertDialog(
       icon: const BrandIconTile(brand: 'microsoft', size: 48, iconSize: 26),
-      title: const Text('Sign in with Microsoft'),
+      title: Text(strings.microsoftLoginTitle),
       content: SizedBox(
         width: 500,
         child: SingleChildScrollView(
@@ -688,17 +695,14 @@ class _MicrosoftLoginDialogState extends State<_MicrosoftLoginDialog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (code == null) ...[
-                const Text(
-                  'Device code flow: open the page below in any browser and enter the one-time code. '
-                  'The built-in public client works by default; you only need your own Azure client ID if you want to override it.',
-                ),
+                Text(strings.microsoftDeviceIntro),
                 const SizedBox(height: 16),
                 TextField(
                   controller: _clientId,
                   key: const ValueKey('microsoft-client-id-field'),
                   onSubmitted: (_) => _begin(),
-                  decoration: const InputDecoration(
-                    labelText: 'Microsoft client ID (optional)',
+                  decoration: InputDecoration(
+                    labelText: strings.microsoftClientIdOptionalLabel,
                     hintText: 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
                   ),
                 ),
@@ -711,7 +715,7 @@ class _MicrosoftLoginDialogState extends State<_MicrosoftLoginDialog> {
                 ],
               ] else ...[
                 Text(
-                  'Open the page below and enter this one-time code:',
+                  strings.microsoftOpenPageIntro,
                   style: text.bodyMedium?.copyWith(color: scheme.onSurface),
                 ),
                 const SizedBox(height: 8),
@@ -735,12 +739,12 @@ class _MicrosoftLoginDialogState extends State<_MicrosoftLoginDialog> {
                     FilledButton.tonalIcon(
                       onPressed: _openBrowser,
                       icon: const Icon(Icons.open_in_browser, size: 18),
-                      label: const Text('Open browser'),
+                      label: Text(strings.microsoftOpenBrowserAction),
                     ),
                     OutlinedButton.icon(
                       onPressed: _copyCode,
                       icon: const Icon(Icons.copy, size: 18),
-                      label: const Text('Copy code'),
+                      label: Text(strings.microsoftCopyCodeAction),
                     ),
                   ],
                 ),
@@ -777,9 +781,7 @@ class _MicrosoftLoginDialogState extends State<_MicrosoftLoginDialog> {
             _cancelled = true;
             Navigator.of(context).pop(false);
           },
-          child: Text(
-            AppStrings.resolve(widget.controller.settings.language).cancel,
-          ),
+          child: Text(strings.cancel),
         ),
         if (code == null)
           FilledButton(
@@ -790,10 +792,10 @@ class _MicrosoftLoginDialogState extends State<_MicrosoftLoginDialog> {
                     height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Text('Get code'),
+                : Text(strings.microsoftGetCodeAction),
           )
         else if (!_waiting && _error != null)
-          FilledButton(onPressed: _begin, child: const Text('Retry')),
+          FilledButton(onPressed: _begin, child: Text(strings.retry)),
       ],
     );
   }
@@ -868,9 +870,10 @@ class _SkinSiteLoginDialogState extends State<_SkinSiteLoginDialog> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
+    final strings = AppStrings.resolve(widget.controller.settings.language);
     return AlertDialog(
       icon: const Icon(Icons.public),
-      title: const Text('Sign in to a skin site'),
+      title: Text(strings.skinSiteLoginTitle),
       content: SizedBox(
         width: 500,
         child: SingleChildScrollView(
@@ -878,25 +881,22 @@ class _SkinSiteLoginDialogState extends State<_SkinSiteLoginDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Use a Yggdrasil-compatible skin site account. Your password is used only for this sign-in request and is never saved. '
-                'Tokens are kept in the Windows Credential Manager and authlib-injector is applied at launch.',
-              ),
+              Text(strings.skinSiteIntro),
               const SizedBox(height: 16),
               TextField(
                 controller: _apiRoot,
-                decoration: const InputDecoration(
-                  labelText: 'Skin site API root (HTTPS)',
+                decoration: InputDecoration(
+                  labelText: strings.skinSiteApiRootLabel,
                   hintText: 'https://littleskin.cn/api/yggdrasil',
-                  prefixIcon: Icon(Icons.link),
+                  prefixIcon: const Icon(Icons.link),
                 ),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: _username,
-                decoration: const InputDecoration(
-                  labelText: 'Username or email',
-                  prefixIcon: Icon(Icons.person_outline),
+                decoration: InputDecoration(
+                  labelText: strings.skinSiteUsernameLabel,
+                  prefixIcon: const Icon(Icons.person_outline),
                 ),
               ),
               const SizedBox(height: 12),
@@ -904,9 +904,9 @@ class _SkinSiteLoginDialogState extends State<_SkinSiteLoginDialog> {
                 controller: _password,
                 obscureText: true,
                 onSubmitted: (_) => _submit(),
-                decoration: const InputDecoration(
-                  labelText: 'Password',
-                  prefixIcon: Icon(Icons.lock_outline),
+                decoration: InputDecoration(
+                  labelText: strings.skinSitePasswordLabel,
+                  prefixIcon: const Icon(Icons.lock_outline),
                 ),
               ),
               if (_error != null) ...[
@@ -923,9 +923,7 @@ class _SkinSiteLoginDialogState extends State<_SkinSiteLoginDialog> {
       actions: [
         TextButton(
           onPressed: _loading ? null : () => Navigator.of(context).pop(false),
-          child: Text(
-            AppStrings.resolve(widget.controller.settings.language).cancel,
-          ),
+          child: Text(strings.cancel),
         ),
         FilledButton(
           key: const ValueKey('skin-site-submit'),
@@ -936,7 +934,7 @@ class _SkinSiteLoginDialogState extends State<_SkinSiteLoginDialog> {
                   height: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Text('Sign in'),
+              : Text(strings.skinSiteSubmit),
         ),
       ],
     );

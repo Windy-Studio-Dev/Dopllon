@@ -52,7 +52,9 @@ class DopllonApp extends StatelessWidget {
             themeMode: themeMode,
             scrollBehavior: const NoGlowScrollBehavior(),
             home: controller.initializing
-                ? const _BootSplash()
+                ? _BootSplash(
+                    strings: AppStrings.resolve(controller.settings.language),
+                  )
                 : DopllonShell(controller: controller),
           ),
         );
@@ -62,7 +64,9 @@ class DopllonApp extends StatelessWidget {
 }
 
 class _BootSplash extends StatelessWidget {
-  const _BootSplash();
+  const _BootSplash({required this.strings});
+
+  final AppStrings strings;
 
   @override
   Widget build(BuildContext context) {
@@ -75,7 +79,7 @@ class _BootSplash extends StatelessWidget {
             const Spinner(size: 22),
             const SizedBox(height: 14),
             Text(
-              'Preparing launcher…',
+              strings.preparingLauncher,
               style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12.5),
             ),
           ],
@@ -93,6 +97,7 @@ class DopllonStartupErrorApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppStrings.resolve(AppLanguage.system);
     return MaterialApp(
       title: 'Dopllon',
       debugShowCheckedModeBanner: false,
@@ -107,8 +112,8 @@ class DopllonStartupErrorApp extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text(
-                    'Dopllon could not start',
+                  Text(
+                    strings.startupErrorTitle,
                     style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900),
                   ),
                   const SizedBox(height: 12),
@@ -123,8 +128,7 @@ class DopllonStartupErrorApp extends StatelessWidget {
                   ),
                   const SizedBox(height: 22),
                   Text(
-                    'Rebuild the app and make sure the dopllon_core native library sits next to the executable.\n'
-                    '版本 v$kDopllonVersion',
+                    strings.startupErrorBody(kDopllonVersion),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       color: Color(0xFF7F95AD),

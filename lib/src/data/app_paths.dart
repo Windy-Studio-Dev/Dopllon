@@ -142,7 +142,7 @@ class AppPaths {
 
 /// Layout of a chosen game base directory. One base directory can contain
 /// several versions; with version isolation enabled each version additionally
-/// gets its own game directory (`instances/<id>/`) for saves, configs, mods
+/// gets its own game directory (`versions/<id>/.minecraft/`) for saves, configs, mods
 /// and resource packs. Libraries/assets remain shared because they are
 /// immutable, checksum-verified content.
 class GamePaths {

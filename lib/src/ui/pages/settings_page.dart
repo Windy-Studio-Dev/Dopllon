@@ -151,9 +151,7 @@ class _JavaSection extends StatelessWidget {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            strings.isZh
-                                ? '只读取路径并运行 java -version，不下载、不修改 Java 安装'
-                                : 'Only reads paths and runs java -version; never downloads or modifies Java.',
+                            strings.javaRuntimeSubtitle,
                             style: text.bodyMedium?.copyWith(
                               color: scheme.onSurfaceVariant,
                             ),
@@ -175,8 +173,8 @@ class _JavaSection extends StatelessWidget {
                           : const Icon(Icons.refresh, size: 18),
                       label: Text(
                         controller.javaDetecting
-                            ? 'Detecting…'
-                            : 'Detect again',
+                            ? strings.javaDetecting
+                            : strings.detectAgain,
                       ),
                     ),
                   ],
@@ -189,14 +187,14 @@ class _JavaSection extends StatelessWidget {
                     vertical: 8,
                   ),
                   child: Text(
-                    '检测时出现问题：${controller.javaError}',
+                    strings.javaDetectProblem(controller.javaError!),
                     style: text.bodyMedium?.copyWith(color: scheme.error),
                   ),
                 ),
               _ChoiceTile(
                 selected: controller.settings.javaPath == null,
-                title: 'Automatically pick the best Java',
-                subtitle: 'Matches the version requirement by major release, then picks the nearest newer build.',
+                title: strings.javaAutoPickTitle,
+                subtitle: strings.javaAutoPickSubtitle,
                 onTap: () => controller.setJavaPath(null),
               ),
               for (final runtime in runtimes)
@@ -206,7 +204,8 @@ class _JavaSection extends StatelessWidget {
                       controller.configuredRuntime!.executablePath ==
                           runtime.executablePath,
                   title: 'Java ${runtime.major} · ${runtime.version}',
-                  subtitle: '${runtime.source} · ${runtime.executablePath}',
+                  subtitle:
+                      '${strings.javaSourceLabel(runtime.source)} · ${runtime.executablePath}',
                   onTap: () => controller.setJavaPath(runtime.executablePath),
                 ),
               if (runtimes.isEmpty && !controller.javaDetecting)
@@ -216,7 +215,7 @@ class _JavaSection extends StatelessWidget {
                     vertical: 12,
                   ),
                   child: Text(
-                    'No usable Java detected. Pick a path below or install a compatible Java runtime.',
+                    strings.javaNoneDetected,
                     style: text.bodyMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
@@ -233,11 +232,11 @@ class _JavaSection extends StatelessWidget {
                         controller,
                       );
                       if (changed && context.mounted) {
-                        showAppSnackBar(context, 'Java path updated.');
+                        showAppSnackBar(context, strings.javaPathUpdated);
                       }
                     },
                     icon: const Icon(Icons.folder_open_outlined, size: 18),
-                    label: const Text('Set Java path manually'),
+                    label: Text(strings.javaManualPick),
                   ),
                 ),
               ),
@@ -245,10 +244,10 @@ class _JavaSection extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
-        const InfoBanner(
+        InfoBanner(
           icon: Icons.info_outline,
-          title: 'How Java is chosen',
-          message: 'Dopllon only uses existing detected Java; a manual path can be java.exe, a bin folder, or a Java home. Heap and other JVM flags never get written into the game directory.',
+          title: strings.javaChoiceHelpTitle,
+          message: strings.javaChoiceHelpBody,
         ),
       ],
     );
@@ -836,8 +835,8 @@ class _WindowSizeEditorState extends State<_WindowSizeEditor> {
                 key: const ValueKey('game-width-input'),
                 controller: _widthController,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Width',
+                decoration: InputDecoration(
+                  labelText: widget.strings.widthLabel,
                   hintText: '1280',
                 ),
               ),
@@ -848,8 +847,8 @@ class _WindowSizeEditorState extends State<_WindowSizeEditor> {
                 key: const ValueKey('game-height-input'),
                 controller: _heightController,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Height',
+                decoration: InputDecoration(
+                  labelText: widget.strings.heightLabel,
                   hintText: '720',
                 ),
               ),
@@ -1344,6 +1343,10 @@ class _AboutSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
+    final strings = AppStrings.forPreference(
+      AppLanguage.system,
+      platformLanguage: Localizations.maybeLocaleOf(context)?.languageCode,
+    );
     return PaddedCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1355,17 +1358,8 @@ class _AboutSection extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           Text(
-            'Open-source game launcher · v$kDopllonVersion · LGPL-3.0-or-later\n'
-            'Dopllon is not affiliated with Mojang, Microsoft or Oracle.',
+            strings.aboutTagline(kDopllonVersion, kDopllonRepositoryUrl),
             style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: 14),
-          SelectableText(
-            kDopllonRepositoryUrl,
-            style: text.bodyMedium?.copyWith(
-              color: scheme.primary,
-              fontFamily: 'monospace',
-            ),
           ),
           const SizedBox(height: 14),
           const Wrap(
@@ -1380,7 +1374,7 @@ class _AboutSection extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           Text(
-            'UI icons: Material Icons. Minecraft, Java and Microsoft marks belong to their respective owners.',
+            strings.aboutIconsNote,
             style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
           ),
         ],

@@ -146,7 +146,7 @@ class MinecraftInstaller {
         .map(
           (artifact) => DownloadTask(
             relativePath: artifact.path,
-            url: source.rewrite(artifact.url),
+            url: source.rewriteFor(artifact.url, kind: artifact.kind),
             sha1: artifact.sha1,
             size: artifact.size,
             kind: artifact.kind,

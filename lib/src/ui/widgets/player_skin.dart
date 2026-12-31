@@ -3,40 +3,8 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/app_strings.dart';
 import '../../models/models.dart';
-
-String accountKindLabel(AccountKind kind) {
-  switch (kind) {
-    case AccountKind.offline:
-      return 'Offline';
-    case AccountKind.microsoft:
-      return 'Microsoft';
-    case AccountKind.skinSite:
-      return 'Skin site';
-  }
-}
-
-String accountVerificationLabel(AccountKind kind) {
-  switch (kind) {
-    case AccountKind.offline:
-      return 'Unverified';
-    case AccountKind.microsoft:
-      return 'Verified by Microsoft';
-    case AccountKind.skinSite:
-      return 'Verified by skin site';
-  }
-}
-
-String accountSkinLabel(AccountKind kind) {
-  switch (kind) {
-    case AccountKind.offline:
-      return 'Default skin';
-    case AccountKind.microsoft:
-      return 'Mojang skin';
-    case AccountKind.skinSite:
-      return 'Skin site character';
-  }
-}
 
 /// Renders the account's Minecraft body. Offline identities legitimately have
 /// no uploaded skin and show the bundled default Steve render. Microsoft
@@ -86,10 +54,12 @@ class PlayerProfileInfo extends StatelessWidget {
     super.key,
     required this.account,
     required this.onManage,
+    required this.strings,
   });
 
   final AccountRecord account;
   final VoidCallback onManage;
+  final AppStrings strings;
 
   @override
   Widget build(BuildContext context) {
@@ -114,11 +84,11 @@ class PlayerProfileInfo extends StatelessWidget {
                   ),
                 ),
               ),
-              TextButton(onPressed: onManage, child: const Text('Manage')),
+              TextButton(onPressed: onManage, child: Text(strings.manage)),
             ],
           ),
           Text(
-            accountKindLabel(account.kind),
+            strings.accountKind(account.kind),
             style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: 10),
@@ -128,12 +98,12 @@ class PlayerProfileInfo extends StatelessWidget {
             children: [
               Chip(
                 avatar: const Icon(Icons.palette_outlined, size: 18),
-                label: Text(accountSkinLabel(account.kind)),
+                label: Text(strings.accountSkin(account.kind)),
                 visualDensity: VisualDensity.compact,
               ),
               Chip(
                 avatar: const Icon(Icons.verified_user_outlined, size: 18),
-                label: Text(accountVerificationLabel(account.kind)),
+                label: Text(strings.accountVerification(account.kind)),
                 visualDensity: VisualDensity.compact,
               ),
             ],

@@ -68,7 +68,7 @@ void main() {
   );
 
   testWidgets(
-    'overview, play, accounts, library, mods, settings, performance, language and launch flow',
+    'play, accounts, library, instance settings, mods, settings, language and launch flow',
     (tester) async {
       await app.main();
       await tester.pump();
@@ -80,22 +80,6 @@ void main() {
         timeout: const Duration(seconds: 60),
         description: 'seeded installed Minecraft target and launch button',
       );
-      expect(tester.takeException(), isNull);
-
-      // ---- Overview dashboard.
-      await tester.tap(key('nav-overview'));
-      await tester.pump(const Duration(milliseconds: 350));
-      await pumpUntil(
-        tester,
-        () =>
-            find.text(stringsFor(tester).overview).evaluate().isNotEmpty &&
-            find
-                .text(stringsFor(tester).overviewQuickActions)
-                .evaluate()
-                .isNotEmpty,
-        description: 'overview dashboard',
-      );
-      await capture(tester, 'overview.png');
       expect(tester.takeException(), isNull);
 
       // ---- Accounts: add an offline account through the real dialog.
@@ -256,7 +240,8 @@ void main() {
       );
       expect(tester.takeException(), isNull);
 
-      // ---- Switch to Chinese and capture the localized overview.
+      // ---- Switch to Chinese, verify the whole visible UI is localized and
+      // capture the Chinese start page.
       await tester.tap(key('settings-tab-appearance'));
       await tester.pump(const Duration(milliseconds: 350));
       final languageDropdown = find.byKey(const ValueKey('language-dropdown'));
@@ -274,15 +259,36 @@ void main() {
         () => find.text('设置').evaluate().isNotEmpty,
         description: 'Chinese UI after language switch',
       );
-      await tester.tap(key('nav-overview'));
+      await tester.tap(key('nav-home'));
       await tester.pump(const Duration(milliseconds: 350));
       await pumpUntil(
         tester,
-        () => find.text('概览').evaluate().isNotEmpty,
-        description: 'overview in Chinese',
+        () => find.text('开始游戏').evaluate().isNotEmpty,
+        description: 'home page in Chinese',
       );
-      await capture(tester, 'overview_zh.png');
+      expect(find.text('管理'), findsWidgets);
+      expect(find.text('离线账户'), findsWidgets);
+      for (final staleEnglish in [
+        'Manage',
+        'Offline',
+        'Default skin',
+        'Unverified',
+      ]) {
+        expect(find.text(staleEnglish), findsNothing);
+      }
+      await capture(tester, 'home_zh.png');
       expect(tester.takeException(), isNull);
+      // The accounts page must also switch completely, with no leftover
+      // English labels from the old hard-coded profile widgets.
+      await tester.tap(key('nav-accounts'));
+      await tester.pump(const Duration(milliseconds: 350));
+      await pumpUntil(
+        tester,
+        () => find.text('添加账户').evaluate().isNotEmpty,
+        description: 'accounts page in Chinese',
+      );
+      expect(find.text('添加离线账户'), findsWidgets);
+      expect(find.text('Add account'), findsNothing);
 
       // ---- Launch from the home launch button via the app's own UI.
       await tester.tap(key('nav-home'));

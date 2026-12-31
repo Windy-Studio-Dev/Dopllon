@@ -64,6 +64,7 @@ class LibraryPage extends StatelessWidget {
                         padding: const EdgeInsets.only(bottom: 10),
                         child: InstanceRow(
                           instance: instance,
+                          strings: strings,
                           running:
                               controller.running?.instanceId ==
                               instance.versionId,

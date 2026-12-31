@@ -256,7 +256,7 @@ class _InstanceSettingsDialogState extends State<_InstanceSettingsDialog> {
                   DropdownMenuItem<String?>(
                     value: runtime.executablePath,
                     child: Text(
-                      'Java ${runtime.major} · ${runtime.source}',
+                      'Java ${runtime.major} · ${strings.javaSourceLabel(runtime.source)}',
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),

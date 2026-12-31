@@ -4,6 +4,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../l10n/app_strings.dart';
 import '../../models/models.dart';
 import 'common.dart';
 
@@ -112,6 +113,7 @@ class InstanceRow extends StatelessWidget {
     required this.running,
     required this.isTarget,
     required this.onPlay,
+    required this.strings,
     this.onManage,
   });
 
@@ -120,85 +122,138 @@ class InstanceRow extends StatelessWidget {
   final bool isTarget;
   final VoidCallback onPlay;
   final VoidCallback? onManage;
+  final AppStrings strings;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    return Card.outlined(
-      child: ListTile(
-        leading: const MinecraftBlockBadge(),
-        title: Row(
+    return Material(
+      color: scheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.6)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+        child: Row(
           children: [
-            Flexible(
-              child: Text(
-                'Minecraft ${instance.versionId}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: text.titleLarge?.copyWith(
-                  color: scheme.onSurface,
-                  fontWeight: FontWeight.w600,
-                ),
+            Container(
+              width: 52,
+              height: 52,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: scheme.secondaryContainer,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: BrandIcon(
+                'minecraft',
+                size: 32,
+                semanticLabel: 'Minecraft',
               ),
             ),
-            if (isTarget) ...[
-              const SizedBox(width: 8),
-              const Icon(Icons.check_circle, size: 20, color: Colors.teal),
-            ],
-          ],
-        ),
-        subtitle: Wrap(
-          spacing: 12,
-          runSpacing: 4,
-          children: [
-            _RowMeta(
-              icon: Icons.extension_outlined,
-              text: instance.type == 'release' ? 'Release' : 'Snapshot',
-            ),
-            _RowMeta(
-              icon: Icons.terminal_outlined,
-              text: 'Java ${instance.javaMajor}',
-            ),
-            if (instance.lastPlayedAt != null)
-              _RowMeta(
-                icon: Icons.schedule_outlined,
-                text: formatRelative(instance.lastPlayedAt),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          'Minecraft ${instance.versionId}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: text.titleMedium?.copyWith(
+                            color: scheme.onSurface,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      if (isTarget) ...[
+                        const SizedBox(width: 8),
+                        StatusPill(
+                          strings.targetTag,
+                          dense: true,
+                          background: scheme.primaryContainer,
+                          foreground: scheme.onPrimaryContainer,
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 4,
+                    children: [
+                      _RowMeta(
+                        icon: Icons.extension_outlined,
+                        text: instance.type == 'release'
+                            ? strings.instanceReleaseLabel
+                            : strings.instanceSnapshotLabel,
+                      ),
+                      _RowMeta(
+                        icon: Icons.terminal_outlined,
+                        text: 'Java ${instance.javaMajor}',
+                      ),
+                      if (instance.lastPlayedAt != null)
+                        _RowMeta(
+                          icon: Icons.schedule_outlined,
+                          text: formatRelative(
+                            instance.lastPlayedAt,
+                            chinese: strings.isZh,
+                          ),
+                        ),
+                      if (instance.isolated)
+                        _RowMeta(
+                          icon: Icons.sd_storage_outlined,
+                          text: strings.isolatedTag,
+                        ),
+                    ],
+                  ),
+                ],
               ),
-            if (instance.isolated)
-              _RowMeta(icon: Icons.sd_storage_outlined, text: 'Isolated'),
-          ],
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+            ),
+            const SizedBox(width: 6),
             if (onManage != null)
               IconButton(
                 key: ValueKey('instance-manage-${instance.versionId}'),
-                tooltip: 'Instance settings',
+                tooltip: strings.instanceSettings,
                 onPressed: onManage,
-                icon: const Icon(Icons.tune, size: 20),
+                icon: const Icon(Icons.tune_rounded, size: 20),
               ),
             if (running)
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 7,
-                    height: 7,
-                    decoration: BoxDecoration(
-                      color: Colors.teal,
-                      shape: BoxShape.circle,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFF19A974),
+                        shape: BoxShape.circle,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 6),
-                  const Text('Running'),
-                ],
+                    const SizedBox(width: 7),
+                    Text(
+                      strings.runningLabel,
+                      style: text.labelLarge?.copyWith(color: scheme.onSurface),
+                    ),
+                  ],
+                ),
               )
             else
               FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 42),
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                ),
                 onPressed: onPlay,
-                icon: const Icon(Icons.play_arrow_rounded, size: 18),
-                label: const Text('Play', style: TextStyle(fontSize: 13)),
+                icon: const Icon(Icons.play_arrow_rounded, size: 20),
+                label: Text(strings.playGame),
               ),
           ],
         ),

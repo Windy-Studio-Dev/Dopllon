@@ -40,31 +40,6 @@ class AppStrings {
   String _pick(String en, String zh) => isZh ? zh : en;
 
   // Navigation and shell.
-  String get overview => _pick('Overview', '概览');
-  String get overviewSubtitle => _pick(
-    'A calm view of your launcher: account, versions, Java and downloads.',
-    '一眼看清账户、版本、Java 与下载设置。',
-  );
-  String get overviewAddAccountHint => _pick(
-    'Add an account or sign in with Microsoft',
-    '添加账户或使用 Microsoft 一键登录',
-  );
-  String get overviewNotDetected => _pick('Not detected', '未检测到');
-  String get overviewJavaHint =>
-      _pick('Pick a Java in settings', '在设置中指定 Java');
-  String get overviewOfficial => _pick('Official', '官方源');
-  String get overviewMirror => _pick('BMCLAPI mirror', 'BMCLAPI 镜像');
-  String get overviewParallelSuffix => _pick(' parallel downloads', ' 并发下载');
-  String get overviewQuickActions => _pick('Quick actions', '快捷操作');
-  String get overviewWelcomeBack => _pick('ready to play', '准备就绪');
-  String get overviewStart => _pick('Go to launch page', '进入启动页');
-  String get overviewDirectories =>
-      _pick('Directories & download source', '目录与下载源');
-  String get overviewSafeTitle => _pick('Your files stay safe', '文件安全与进程独立');
-  String get overviewSafeBody => _pick(
-    'Dopllon only adds new files and never overwrites existing ones. The game runs in an independent process: closing the launcher never closes your game.',
-    'Dopllon 只新增文件，绝不覆盖已有文件。游戏运行在独立进程中：关闭启动器不会结束游戏。',
-  );
   String get home => _pick('Play', '开始游戏');
   String get library => _pick('Library', '游戏库');
   String get mods => _pick('Mods', '模组');
@@ -161,7 +136,7 @@ class AppStrings {
       _pick('Every instance keeps its own saves & mods', '每个版本都有独立的存档与配置');
   String get libraryEmpty => _pick('Your library is empty', '游戏库还是空的');
   String get libraryIsolationInfo => _pick(
-    'Version isolation: saves, configs and mods live under instances/<version>/. Libraries and assets are shared and verified. Installed files are never overwritten.',
+    'Version isolation: saves, configs and mods live under versions/<version>/.minecraft/. Libraries and assets are shared and verified. Installed files are never overwritten.',
     '版本隔离：每个版本的存档、配置与模组放在 versions/<版本>/.minecraft/ 下；库和资源跨版本共享并始终校验。已有文件绝不覆盖。',
   );
 
@@ -485,4 +460,170 @@ class AppStrings {
   String get retry => _pick('Retry', '重试');
   String get unknownError =>
       _pick('Unexpected error. See logs for details.', '发生未知错误，请查看日志。');
+
+  // ---- Round 3: localized account labels and all dialog text. ----
+
+  /// Account-kind labels used by profile cards and account rows.
+  String accountKind(AccountKind kind) => switch (kind) {
+    AccountKind.offline => _pick('Offline', '离线账户'),
+    AccountKind.microsoft => _pick('Microsoft', 'Microsoft 账户'),
+    AccountKind.skinSite => _pick('Skin site', '皮肤站账户'),
+  };
+
+  String accountVerification(AccountKind kind) => switch (kind) {
+    AccountKind.offline => _pick('Unverified', '未验证'),
+    AccountKind.microsoft => _pick('Verified by Microsoft', 'Microsoft 已验证'),
+    AccountKind.skinSite => _pick('Verified by skin site', '皮肤站已验证'),
+  };
+
+  String accountSkin(AccountKind kind) => switch (kind) {
+    AccountKind.offline => _pick('Default skin', '默认皮肤'),
+    AccountKind.microsoft => _pick('Mojang skin', 'Mojang 皮肤'),
+    AccountKind.skinSite => _pick('Skin site character', '皮肤站角色'),
+  };
+
+  // ---- Round 3: new home / sidebar copy. ----
+  String get environmentTitle => _pick('Environment', '运行环境');
+  String get targetTag => _pick('Current', '当前');
+  String get openLibrary => _pick('Open library', '打开游戏库');
+  String get instanceReleaseLabel => _pick('Release', '正式版');
+  String get instanceSnapshotLabel => _pick('Snapshot', '快照');
+  String get isolatedTag => _pick('Isolated', '版本隔离');
+  String get playerProfileTitle => _pick('Player profile', '玩家档案');
+  String get setupProgress => _pick('Getting ready', '安装进度');
+  String get switchAccountTip => _pick('Switch account', '切换账户');
+  String get appTagline => _pick('Minecraft Launcher', 'Minecraft 启动器');
+  String get preparingLauncher => _pick('Preparing launcher…', '正在准备启动器…');
+  String get startupErrorTitle =>
+      _pick('Dopllon could not start', 'Dopllon 无法启动');
+  String startupErrorBody(String version) => _pick(
+    'Rebuild the app and make sure the dopllon_core native library sits next to the executable.\nVersion v$version',
+    '请重新构建应用，并确认 dopllon_core 原生库与可执行文件位于同一目录。\n版本 v$version',
+  );
+
+  // ---- Round 3: offline-account dialog. ----
+  String get addOfflineAccountTitle => _pick('Add offline account', '添加离线账户');
+  String get addOfflineAccountBody => _pick(
+    'Generates an offline UUID locally without contacting Mojang. Great for singleplayer and offline testing.',
+    '只在本机生成离线 UUID，不连接 Mojang 验证服务器，适合单人游戏和离线测试。',
+  );
+  String get playerNameLabel => _pick('Player name', '玩家名');
+  String get playerNameHelper =>
+      _pick('3–16 letters, digits or underscores', '3–16 位字母、数字或下划线');
+  String get addAndSetActive => _pick('Add and set active', '添加并设为当前');
+
+  // ---- Round 3: manual Java dialog. ----
+  String get manualJavaTitle =>
+      _pick('Specify Java path manually', '手动指定 Java 路径');
+  String get manualJavaBody => _pick(
+    'Enter java.exe, a bin folder, or a Java home folder. The launcher only inspects and tests it; Java is never modified.',
+    '可以填写 java 可执行文件、bin 目录或 Java 主目录。启动器只读取和运行检测，不会修改 Java。',
+  );
+  String get javaPathLabel => _pick('Java path', 'Java 路径');
+
+  // ---- Round 3: version picker dialog. ----
+  String get chooseVersionTitle =>
+      _pick('Choose Minecraft version', '选择 Minecraft 版本');
+  String get searchVersionsHint => _pick('Search versions', '搜索版本号');
+  String get filterAll => _pick('All', '全部');
+  String get filterReleases => _pick('Releases', '正式版');
+  String get filterSnapshots => _pick('Snapshots', '快照');
+  String get versionListLoading => _pick(
+    'The version list is still loading. Please try again shortly.',
+    '版本列表还没有加载完成，请稍后再试。',
+  );
+  String get noMatchingVersions => _pick('No matching versions', '没有匹配的版本');
+
+  // ---- Round 3: Microsoft device-code dialog. ----
+  String get microsoftLoginTitle =>
+      _pick('Sign in with Microsoft', '登录 Microsoft 账户');
+  String get microsoftDeviceIntro => _pick(
+    'Device code flow: open the page shown in any browser and enter the one-time code. '
+        'The built-in public client works by default; fill in your own Azure client ID only to override it.',
+    '设备代码登录：在浏览器中打开页面并输入一次性代码。默认使用内置公共客户端，'
+        '只有在你想覆盖时才需要填写自己的 Azure 客户端 ID。',
+  );
+  String get microsoftClientIdOptionalLabel =>
+      _pick('Microsoft client ID (optional)', 'Microsoft 客户端 ID（可选）');
+  String get microsoftOpenPageIntro => _pick(
+    'Open the page below and enter this one-time code:',
+    '在浏览器中打开以下页面，并输入一次性代码：',
+  );
+  String get microsoftOpenBrowserAction => _pick('Open browser', '打开浏览器');
+  String get microsoftCopyCodeAction => _pick('Copy code', '复制代码');
+  String get microsoftGetCodeAction => _pick('Get code', '获取代码');
+  String get microsoftCodeCopied => _pick('Code copied.', '登录代码已复制。');
+  String get microsoftBrowserOpenFailed => _pick(
+    'Could not open the browser automatically. Open the address above manually.',
+    '无法自动打开浏览器，请手动打开上方地址。',
+  );
+  String get microsoftDeviceStatus => _pick(
+    'Open the page in your browser and enter the one-time code below.',
+    '请在浏览器中打开验证地址，并输入下面的一次性代码。',
+  );
+  String get microsoftClientIdRequired =>
+      _pick('Microsoft client ID is required.', '请输入 Microsoft 客户端 ID。');
+
+  // ---- Round 3: skin-site dialog. ----
+  String get skinSiteLoginTitle => _pick('Sign in to a skin site', '登录皮肤站账户');
+  String get skinSiteIntro => _pick(
+    'Use a Yggdrasil-compatible skin site account. Your password is used only for this sign-in request and is never saved. '
+        'Tokens are kept in the Windows Credential Manager and authlib-injector is applied at launch.',
+    '使用支持 Yggdrasil 协议的皮肤站账号。密码只用于本次登录请求，不会保存；'
+        '令牌保存在系统安全凭据库中。启动时会按账户保存的 API 地址注入 authlib-injector。',
+  );
+  String get skinSiteApiRootLabel =>
+      _pick('Skin site API root (HTTPS)', '皮肤站 API 根地址');
+  String get skinSiteUsernameLabel => _pick('Username or email', '用户名或邮箱');
+  String get skinSitePasswordLabel => _pick('Password', '密码');
+  String get skinSiteSubmit => _pick('Sign in', '登录皮肤站');
+
+  // ---- Round 3: feedback after install/launch. ----
+  String get installedSuccess => _pick(
+    'Minecraft installed. You can start playing now.',
+    'Minecraft 安装完成，可以启动游戏。',
+  );
+  String get gameStarted => _pick('Game started.', '游戏已启动。');
+
+  // ---- Round 3: Java settings section (previously English-only). ----
+  String get detectAgain => _pick('Detect again', '重新检测');
+  String javaDetectProblem(String error) =>
+      _pick('Java detection problem: $error', '检测时出现问题：$error');
+  String get javaAutoPickTitle =>
+      _pick('Automatically pick the best Java', '自动选择最合适的 Java');
+  String get javaAutoPickSubtitle => _pick(
+    'Matches the version requirement by major release, then picks the nearest newer build.',
+    '按游戏版本要求优先匹配主版本，再选择最接近的更高版本。',
+  );
+  String get javaNoneDetected => _pick(
+    'No usable Java detected. Pick a path below or install a compatible Java runtime.',
+    '没有检测到可用的 Java。可以在下方手动指定路径，或先安装适配版本的 Java。',
+  );
+  String get javaPathUpdated => _pick('Java path updated.', 'Java 路径已更新。');
+  String get javaManualPick => _pick('Set Java path manually', '手动指定 Java 路径');
+  String get javaChoiceHelpTitle => _pick('How Java is chosen', '运行时选择说明');
+  String get javaChoiceHelpBody => _pick(
+    'Dopllon only uses existing detected Java; a manual path can be java.exe, a bin folder, or a Java home. '
+        'Heap and other JVM flags never get written into the game directory.',
+    '启动器只使用检测到的已有 Java；手动指定可以是 java 可执行文件、bin 目录或 Java 主目录。'
+        '内存等 JVM 参数不会写入游戏目录。',
+  );
+  String get widthLabel => _pick('Width', '宽度');
+  String get heightLabel => _pick('Height', '高度');
+  String javaSourceLabel(String source) => switch (source) {
+    '手动指定' => _pick('Manual', '手动指定'),
+    '启动器运行时' => _pick('Launcher runtime', '启动器运行时'),
+    '系统目录' => _pick('System folder', '系统目录'),
+    _ => source,
+  };
+
+  // ---- Round 3: about section. ----
+  String aboutTagline(String version, String url) => _pick(
+    'Open-source game launcher · v$version · LGPL-3.0-or-later\nDopllon is not affiliated with Mojang, Microsoft or Oracle.\n$url',
+    '开源游戏启动器 · v$version · LGPL-3.0-or-later\nDopllon 与 Mojang、Microsoft、Oracle 没有关联。\n$url',
+  );
+  String get aboutIconsNote => _pick(
+    'UI icons: Material Icons. Minecraft, Java and Microsoft marks belong to their respective owners.',
+    '界面图标使用 Material Icons；Minecraft、Java 与 Microsoft 标志归各自权利人所有。',
+  );
 }

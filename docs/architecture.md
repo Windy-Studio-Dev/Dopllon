@@ -190,6 +190,13 @@ Minecraft。当前里程碑只交付 Minecraft Java 原版的安装与启动。
    `DownloadManager`，下一批文件生效。
 6. `onProgress` 是同步回调；控制器把高频进度合并为约 100ms 一次 UI 通知。
 
+两条下载源特例：BMCLAPI 不镜像 `piston-data.mojang.com/v1/objects/...` 的 log4j
+配置对象（直接请求会得到 404），因此 `DownloadSourceUrls.rewriteFor` 对
+`kind == 'loggingConfig'` 保留 Mojang 官方 HTTPS URL（仍按元数据 SHA-1 校验），
+其余核心文件照常走所选源；文件级 `rewrite` 逻辑不变。Microsoft 一键登录的内置公开
+客户端 ID 只注册了根路径回环回调（`http://127.0.0.1:<port>/`），`MicrosoftLoopbackAuth.redirectPath`
+的默认值因此是 `/`，此前 `/auth/callback` 会触发 Microsoft 的 `invalid_request`。
+
 ### 5.2 崩溃语义
 
 - 下载过程中崩溃：最坏留下目标目录同级的 `.dopllon-*` 暂存或缓存 `.part` 文件；目标
@@ -339,16 +346,16 @@ POSIX 分支为 `pipe` + 两次 `fork` + `setsid`，孙进程重定向 stdin/std
   与 authlib-injector 校验，共 25 项）；`test/windows_vault_test.dart`（真实 Windows
   Credential Manager 读写、覆盖与删除）；`test/download_manager_test.dart` 使用本地 HTTP
   服务与真实 `dopllon_core.dll`，覆盖下载→校验→发布、重复跳过、已有文件冲突、坏摘要
-  不落目标、路径穿越、不同卷的目标（共 5 项）。本轮 Dart/Flutter 测试合计 **61 项**。
-  `integration_test/app_smoke_test.dart` 驱动真实桌面应用走概览→账户→首页→游戏库→
-  模组→设置（含下载、性能）→切换中文→启动的流程并导出 11 张 UI 截图（含每实例设置对话框，需预置冒烟实例与
-  Java）。
+  不落目标、路径穿越、不同卷的目标（共 5 项）。本轮 Dart/Flutter 测试合计 **62 项**。
+  `integration_test/app_smoke_test.dart` 驱动真实桌面应用走账户→首页→游戏库→每实例
+  设置→模组→设置（含下载、性能）→切换中文并检查首页/账户页→启动的流程，并导出 10 张
+  UI 截图（需预置冒烟实例与 Java）。
 - **真实冒烟**：`tool/smoke_minecraft.dart --install-only` 在独立数据目录完整下载当前
   正式版 26.4.1（5483 个受管文件、约 618 MB），`--launch-only` 以离线账户启动独立
   Java 进程。具体结果与限制见 `docs/verification.md`。
-- **界面**：本轮集成流程从真实 Windows 应用走概览→账户→首页（含玩家皮肤档案）→
-  游戏库→模组→设置（Java / 下载 / 性能 / 通用 / 外观）→切中文→启动，并导出十一张截图。
-  界面与图标规则见 `docs/design.md`。
+- **界面**：本轮集成流程从真实 Windows 应用走账户→首页（含玩家皮肤档案）→游戏库→
+  每实例设置→模组→设置（Java / 下载 / 性能 / 通用 / 外观）→切中文（断言中文首页、
+  账户页且没有遗留英文标签）→启动，并导出十张截图。界面与图标规则见 `docs/design.md`。
 
 ## 12. 当前已知缺口
 
@@ -379,17 +386,19 @@ Minecraft 文字标志、默认 Steve 皮肤与游戏品牌属于 Mojang Studios
 
 ## 14. 界面层速览
 
-- `lib/src/ui/shell.dart`：Material 3 壳层。`NavigationRail`（≥1240 px 时展开为带
-  标签的 extended rail，顶部是“安装新版本”小 FAB，窄窗口为紧凑图标轨 + 标签），顶部
-  `AppBar` 带应用名、主题切换、关于和窗口控制按钮；页面标题由各页面自身的
-  `PageHeader` 承担。
-- `lib/src/ui/theme.dart`：由单一蓝色种子 `0xFF1469E8` 通过 `ColorScheme.fromSeed`
-  生成浅色 / 深色 Material 3 语义色角色；组件使用标准按钮、输入框、对话框与卡片 token，
-  无渐变、无自造图标字体。
-- `lib/src/ui/pages/home_page.dart`：单列可滚动 M3 首页——启动卡片（Minecraft 文字
-  标志、实例信息、主按钮和版本下拉）、玩家档案卡、运行环境卡（Java、内存、游戏目录）
-  与已安装版本列表；启动结果由控制器管理，UI 不持有 Java 进程对象。
-- `lib/src/ui/pages/overview_page.dart`：概览仪表盘（统计卡、快捷操作、安全提示）。
+- `lib/src/ui/shell.dart`：Material 3 壳层。自绘品牌侧栏（Dopllon 徽标与名称、
+  “安装新版本”主按钮、开始游戏 / 游戏库 / 模组 / 账户 / 设置五个导航项、底部当前账户卡、
+  主题与帮助按钮），≥1080 px 为 240 px 展开侧栏，窄窗口收缩为 82 px 图标栏；右侧为
+  44 px 透明窗口拖动条 + 窗口按钮，页面背景由 `PageBackdrop` 提供主题色晕染。
+  之前的“概览”页因与开始页重复而删除。
+- `lib/src/ui/theme.dart`：由海洋蓝种子 `0xFF1469E8` 通过
+  `ColorScheme.fromSeed(dynamicSchemeVariant: DynamicSchemeVariant.vibrant)` 生成浅色 /
+  深色 Material 3 语义色角色；卡片 24 px、输入 14 px、对话框 28 px 圆角，使用标准
+  组件 token。唯一的大面积渐变用于与新首页的启动主卡。
+- `lib/src/ui/pages/home_page.dart`：可滚动 M3 首页——蓝紫渐变启动主卡（Minecraft
+  文字徽标、巨大版本号、状态胶囊、半透明元信息、白色主按钮和版本下拉）、并排的玩家卡片
+  与运行环境卡（Java、内存、游戏目录）、已安装版本列表；启动结果由控制器管理，UI 不
+  持有 Java 进程对象。窄窗口自动改为单列。
 - `lib/src/ui/pages/settings_page.dart`：M3 分区设置页（Java、游戏、下载、性能、通用、
   外观、关于）；“下载”分区提供官方源 / BMCLAPI 分段切换、系统目录选择、恢复默认与
   版本隔离开关；“性能”分区提供 GC、大页、窗口大小、全屏、启动确认、退出提醒、下载

@@ -52,6 +52,25 @@ void main() {
       },
     );
 
+    test('mirror keeps the log4j config on Mojang official host', () {
+      const logConfig =
+          'https://piston-data.mojang.com/v1/objects/39384bd14c0606d812afec88d8aff595b2587dd9/client-1.21.2.xml';
+      // The generic BMCLAPI rewrite turns this into a missing /v1/objects URL
+      // (HTTP 404); loggingConfig must stay on the official HTTPS host.
+      expect(
+        DownloadSource.bmclapi.rewriteFor(logConfig, kind: 'loggingConfig'),
+        logConfig,
+      );
+      expect(
+        DownloadSource.bmclapi.rewriteFor(logConfig, kind: 'client'),
+        startsWith('https://bmclapi2.bangbang93.com/v1/objects/'),
+      );
+      expect(
+        DownloadSource.official.rewriteFor(logConfig, kind: 'loggingConfig'),
+        logConfig,
+      );
+    });
+
     test('source URL routing rewrites only known official hosts', () {
       expect(
         DownloadSource.official.rewrite(

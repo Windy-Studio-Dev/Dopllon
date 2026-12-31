@@ -56,6 +56,9 @@ void main() {
         expect(opened!.queryParameters['scope'], contains('XboxLive.signin'));
         expect(result.code, 'auth-code-123');
         expect(result.redirectUri, startsWith('http://127.0.0.1:'));
+        // The built-in public client is registered for the root callback
+        // path; `/auth/callback` makes Microsoft answer invalid_request.
+        expect(Uri.parse(result.redirectUri).path, '/');
         expect(result.codeVerifier, isNotEmpty);
       },
     );
@@ -162,10 +165,7 @@ void main() {
             final body = Uri.splitQueryString(request.body);
             expect(body['grant_type'], 'authorization_code');
             expect(body['code'], 'auth-code-xyz');
-            expect(
-              body['redirect_uri'],
-              'http://127.0.0.1:55555/auth/callback',
-            );
+            expect(body['redirect_uri'], 'http://127.0.0.1:55555/');
             expect(body['code_verifier'], 'verifier-abc');
             return http.Response(
               jsonEncode({
@@ -229,7 +229,7 @@ void main() {
         final account = await service.loginWithAuthorizationCode(
           clientId: clientId,
           code: 'auth-code-xyz',
-          redirectUri: 'http://127.0.0.1:55555/auth/callback',
+          redirectUri: 'http://127.0.0.1:55555/',
           codeVerifier: 'verifier-abc',
           onStatus: statuses.add,
         );
@@ -270,7 +270,7 @@ void main() {
         service.loginWithAuthorizationCode(
           clientId: clientId,
           code: 'expired',
-          redirectUri: 'http://127.0.0.1:1/auth/callback',
+          redirectUri: 'http://127.0.0.1:1/',
         ),
         throwsA(
           isA<LauncherException>().having(

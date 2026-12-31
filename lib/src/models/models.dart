@@ -829,7 +829,7 @@ class InstalledInstance {
   final int totalBytes;
 
   /// Absolute base directory containing `versions/`, `libraries/`, `assets/`
-  /// and (for isolated installs) `instances/`. Empty on legacy v0.1 records;
+  /// and (for isolated installs) `versions/<id>/.minecraft/`. Empty on legacy v0.1 records;
   /// callers resolve that to `<data root>/minecraft`.
   final String gameRoot;
 

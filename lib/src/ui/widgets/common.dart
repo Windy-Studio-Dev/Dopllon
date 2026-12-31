@@ -223,6 +223,62 @@ class StatusPill extends StatelessWidget {
   }
 }
 
+/// Soft, theme-derived page backdrop for the scrollable content area.
+///
+/// A faint primary wash at the top and a radial glow in the upper-right give
+/// the content plane depth without competing with cards. It uses only color
+/// scheme roles and adapts automatically to light and dark themes.
+class PageBackdrop extends StatelessWidget {
+  const PageBackdrop({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final base = isDark ? scheme.surface : scheme.surface;
+    final wash = isDark
+        ? scheme.primary.withValues(alpha: 0.10)
+        : scheme.primary.withValues(alpha: 0.07);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [wash, base.withValues(alpha: 0), base],
+              stops: const [0, 0.36, 0.7],
+            ),
+          ),
+        ),
+        Positioned(
+          top: -220,
+          right: -140,
+          child: IgnorePointer(
+            child: Container(
+              width: 520,
+              height: 520,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    scheme.tertiary.withValues(alpha: isDark ? 0.12 : 0.08),
+                    scheme.tertiary.withValues(alpha: 0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        child,
+      ],
+    );
+  }
+}
+
 class PageHeader extends StatelessWidget {
   const PageHeader({
     super.key,
@@ -248,18 +304,18 @@ class PageHeader extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: theme.textTheme.headlineMedium?.copyWith(
+                style: theme.textTheme.displaySmall?.copyWith(
                   color: scheme.onSurface,
-                  fontWeight: FontWeight.w600,
-                  height: 1.15,
+                  fontWeight: FontWeight.w800,
+                  height: 1.1,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Text(
                 subtitle,
-                style: theme.textTheme.bodyMedium?.copyWith(
+                style: theme.textTheme.bodyLarge?.copyWith(
                   color: scheme.onSurfaceVariant,
-                  height: 1.5,
+                  height: 1.45,
                 ),
               ),
             ],
