@@ -17,7 +17,6 @@ import 'pages/mods_page.dart';
 import 'pages/settings_page.dart';
 import 'settings_sections.dart';
 import 'widgets/common.dart';
-import 'widgets/player_skin.dart';
 
 class DopllonShell extends StatefulWidget {
   const DopllonShell({super.key, required this.controller});
@@ -127,9 +126,9 @@ class _DopllonShellState extends State<DopllonShell> {
   }
 }
 
-/// A quiet, HMCL/PCL2-CE-inspired sidebar: white surface, grouped text
-/// entries with small line icons, one light-blue selected state, and the
-/// current account pinned at the bottom.
+/// A quiet sidebar: white surface, a short list of entries with small line
+/// icons, one light-blue selected state, and the current account pinned at
+/// the bottom. No logo or avatar clutter.
 class _Sidebar extends StatelessWidget {
   const _Sidebar({
     required this.controller,
@@ -147,8 +146,7 @@ class _Sidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final scheme = Theme.of(context).colorScheme;
     final account = controller.activeAccount;
     final entries = [
       (
@@ -182,30 +180,7 @@ class _Sidebar extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: 16),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: extended ? 16 : 0),
-            child: extended
-                ? Row(
-                    children: [
-                      const DopllonLogo(size: 32, radius: 9),
-                      const SizedBox(width: 10),
-                      Text(
-                        'Dopllon',
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.1,
-                        ),
-                      ),
-                    ],
-                  )
-                : const Center(child: DopllonLogo(size: 34, radius: 9)),
-          ),
-          const SizedBox(height: 14),
-          if (extended)
-            _SidebarGroupLabel(strings.navGroupGame)
-          else
-            const SizedBox(height: 4),
+          const SizedBox(height: 18),
           for (var i = 0; i < entries.length; i++)
             _SidebarDestination(
               key: ValueKey(entries[i].key),
@@ -218,10 +193,16 @@ class _Sidebar extends StatelessWidget {
               showRunningDot:
                   entries[i].index == 0 && controller.hasRunningGame,
             ),
-          if (extended)
-            _SidebarGroupLabel(strings.navGroupLauncher)
-          else
-            const SizedBox(height: 6),
+          Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: extended ? 16 : 14,
+              vertical: 8,
+            ),
+            child: Divider(
+              height: 1,
+              color: scheme.outlineVariant.withValues(alpha: 0.7),
+            ),
+          ),
           _SidebarDestination(
             key: const ValueKey('nav-settings'),
             icon: Icons.settings_outlined,
@@ -265,28 +246,6 @@ class _Sidebar extends StatelessWidget {
             ),
           const SizedBox(height: 14),
         ],
-      ),
-    );
-  }
-}
-
-class _SidebarGroupLabel extends StatelessWidget {
-  const _SidebarGroupLabel(this.label);
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 14, 18, 4),
-      child: Text(
-        label.toUpperCase(),
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: scheme.onSurfaceVariant,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.8,
-        ),
       ),
     );
   }
@@ -398,17 +357,6 @@ class _SidebarAccountCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final avatar = Container(
-      width: 34,
-      height: 34,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: PlayerSkinRender(account: account, height: 32),
-    );
     final card = Material(
       color: Colors.transparent,
       shape: RoundedRectangleBorder(
@@ -420,40 +368,42 @@ class _SidebarAccountCard extends StatelessWidget {
         key: const ValueKey('sidebar-account'),
         onTap: onTap,
         child: Padding(
-          padding: EdgeInsets.all(extended ? 9 : 7),
+          padding: EdgeInsets.symmetric(
+            horizontal: extended ? 12 : 8,
+            vertical: extended ? 10 : 8,
+          ),
           child: extended
-              ? Row(
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    avatar,
-                    const SizedBox(width: 9),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            account.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: text.bodyMedium?.copyWith(
-                              color: scheme.onSurface,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          Text(
-                            strings.accountKind(account.kind),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: text.labelSmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
+                    Text(
+                      account.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.bodyMedium?.copyWith(
+                        color: scheme.onSurface,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      strings.accountKind(account.kind),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.labelSmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
                       ),
                     ),
                   ],
                 )
-              : Center(child: avatar),
+              : Center(
+                  child: Icon(
+                    Icons.person_outline_rounded,
+                    size: 20,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
         ),
       ),
     );

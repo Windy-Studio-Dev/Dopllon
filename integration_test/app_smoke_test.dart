@@ -127,15 +127,6 @@ void main() {
             find.text(stringsFor(tester).playGame).evaluate().isNotEmpty,
         description: 'home page with installed target',
       );
-      await pumpUntil(
-        tester,
-        () =>
-            find.text('Java 25').evaluate().isNotEmpty &&
-            (find.textContaining('JAVA_HOME').evaluate().isNotEmpty ||
-                find.textContaining('手动指定').evaluate().isNotEmpty ||
-                find.textContaining('Manual').evaluate().isNotEmpty),
-        description: 'Java 25 runtime detected from JAVA_HOME',
-      );
       await tester.pump(const Duration(milliseconds: 500));
       await capture(tester, 'home_installed.png');
       expect(tester.takeException(), isNull);
@@ -201,6 +192,13 @@ void main() {
             .isNotEmpty,
         description: 'Java settings section',
       );
+      await pumpUntil(
+        tester,
+        () =>
+            find.textContaining('Java 25').evaluate().isNotEmpty &&
+            find.textContaining('Manual').evaluate().isNotEmpty,
+        description: 'Java 25 runtime listed in settings',
+      );
       await capture(tester, 'settings.png');
       expect(tester.takeException(), isNull);
       await tester.tap(key('settings-tab-downloads'));
@@ -263,7 +261,7 @@ void main() {
         () => find.text('开始游戏').evaluate().isNotEmpty,
         description: 'home page in Chinese',
       );
-      expect(find.text('管理'), findsWidgets);
+      expect(find.text('Alex'), findsWidgets);
       expect(find.text('离线账户'), findsWidgets);
       for (final staleEnglish in [
         'Manage',

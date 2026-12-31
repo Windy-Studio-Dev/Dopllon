@@ -386,8 +386,8 @@ Minecraft 文字标志、默认 Steve 皮肤与游戏品牌属于 Mojang Studios
 
 ## 14. 界面层速览
 
-- `lib/src/ui/shell.dart`：简洁壳层。白色分组侧栏（Dopllon 徽标与名称、GAME /
-  LAUNCHER 分类、开始游戏 / 下载 / 模组 / 设置、底部当前账户卡进入账户页），
+- `lib/src/ui/shell.dart`：极简壳层。白色侧栏（开始游戏 / 下载 / 模组、分隔线、
+  设置、底部账户文字卡进入账户页；无 logo、无名称、无头像），
   ≥1080 px 为 232 px 展开侧栏，窄窗口收缩为 76 px
   图标栏；右侧是 42 px 干净标题栏（空白拖动区、主题/帮助与窗口按钮），下方直接是
   纯 `surface` 背景，没有页面光晕。与开始页重复的“概览”和“游戏库”已删除；
@@ -395,11 +395,11 @@ Minecraft 文字标志、默认 Steve 皮肤与游戏品牌属于 Mojang Studios
 - `lib/src/ui/theme.dart`：以海洋蓝 `0xFF1469E8` 为唯一强调色，`primaryContainer`
   用极浅蓝；其余是中性灰蓝 surface / outline。不启用 vibrant，不使用紫/粉装饰色。
   卡片 16 px、输入 8 px、对话框 16 px、按钮 10 px 圆角；没有装饰性渐变或彩色阴影。
-- `lib/src/ui/pages/home_page.dart`：可滚动简洁首页——白色边框启动卡片（Minecraft
-  图标块、22 px 版本标题、一行版本/安装/Java/上次启动信息、蓝色启动按钮和版本下拉）；
-  并排的白色玩家卡片（浅灰皮肤底板、账户名与一行类型/验证/皮肤说明）与运行环境卡
-  （Java、内存、游戏目录）；已安装版本列表与空状态；启动结果由控制器管理，UI 不
-  持有 Java 进程对象。窄窗口自动改为单列。
+- `lib/src/ui/pages/home_page.dart`：极简首页——一张居中（最大 720 宽）的白色边框
+  启动卡片：左侧 Minecraft 人物（`PlayerSkinRender`），右侧账户名、`Minecraft
+  <版本>` 标题、`正式版 · 已安装` 状态、蓝色启动按钮、版本下拉与实例设置按钮；
+  进度条、错误、缺账户/Java 提示与运行中状态按需在卡片内出现。原来的玩家卡、运行
+  环境卡、UUID 与已安装版本列表已删除；启动结果仍由控制器管理。
 - `lib/src/ui/pages/download_page.dart`：独立下载页。读取 `controller.versions`
   渲染可搜索、可筛选（全部/正式版/快照）的版本列表，显示安装状态与日期，未安装行
   提供“安装”（会先选择目标再调用 `installTarget`），已安装行提供“启动”；顶部显示
@@ -418,7 +418,7 @@ Minecraft 文字标志、默认 Steve 皮肤与游戏品牌属于 Mojang Studios
   并发/重试、Microsoft 登录方式与语言入口，并标明作用范围。
 - `lib/src/ui/instance_dialog.dart`：每实例设置对话框（内存、Java、工作目录、隔离方式、
   打开游戏文件夹、查看最新日志），通过 `LauncherController.updateInstanceOptions`
-  原子保存。开始页的实例行还直接提供文件夹按钮。
+  原子保存。由开始页启动卡的实例设置按钮打开。
 - `lib/src/ui/pages/accounts_page.dart`、`lib/src/ui/dialogs.dart`：账户页与各登录 /
   离线账户 / 版本选择 / Java 路径对话框，包含 Microsoft 回环浏览器一键登录（默认）、
   设备代码回退（打开浏览器、复制代码、取消/超时/错误）、皮肤站 Yggdrasil 表单，以及
@@ -427,6 +427,6 @@ Minecraft 文字标志、默认 Steve 皮肤与游戏品牌属于 Mojang Studios
 - `lib/src/l10n/app_strings.dart`：English / 简体中文字符串表与语言解析；
   `lib/src/services/auth/microsoft_loopback_auth.dart`：本机回环 OAuth + PKCE。
 - `lib/src/ui/widgets/minecraft_visuals.dart`、`player_skin.dart`：官方 Minecraft
-  标志、真实图标、实例列表行与角色皮肤卡；UI 只读取账户与实例模型。
+  标志、真实图标与角色皮肤渲染；UI 只读取账户与实例模型。
 - `lib/src/ui/widgets/material_icons.dart`、`dopllon_icons.dart`：Material Icons
   映射及其兼容 shim（全部界面使用内置 Material 图标，不依赖 Phosphor 字体）。
