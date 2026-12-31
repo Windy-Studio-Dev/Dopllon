@@ -29,7 +29,7 @@ Dopllon 目前聚焦 **Minecraft: Java Edition**：一键安装原版、实例�
 标准 M3 组件、Material Icons 与字体层级；旧版固定深色分栏与自造图标已被取代。自定义
 仅保留在游戏身份与任务所需的克制范围内；规则见 [界面与设计](docs/design.md)。
 [docs/screenshots](docs/screenshots/) 的截图已由本轮的 Material 3 集成测试重新生成，
-包括开始游戏（英文/中文）、游戏库、账户、设置、下载设置、性能设置、下载页、本地 Mod 管理和运行状态。
+包括开始游戏（英文/中文）、账户、设置（下载/性能）、下载页、本地 Mod 管理、实例设置和运行状态。
 
 ### 2026-12-31 追加修复
 
@@ -55,7 +55,7 @@ Dopllon 目前聚焦 **Minecraft: Java Edition**：一键安装原版、实例�
 
 | 能力 | 状态 | 说明 |
 | --- | --- | --- |
-| 界面与主题 | ✅ 本轮已验证 | 简洁桌面启动器风格：白色分组侧栏、单一海蓝强调色、白色启动卡片与安静的玩家/环境卡片；中文用 Microsoft YaHei UI、英文用 Segoe UI；窗口按显示器工作区自适应（1366×768 屏默认 1280×680），最小 860×560；Material 3 组件与 Material Icons。 |
+| 界面与主题 | ✅ 本轮已验证 | 简洁桌面启动器风格：侧栏仅保留开始游戏 / 下载 / 模组 / 设置，账户由底部账户卡进入；设置合并为 游戏（含 Java）/ 下载 / 性能 / 外观 / 关于 5 个分区；单一海蓝强调色与白色卡片；中文 Microsoft YaHei UI、英文 Segoe UI；窗口按工作区自适应（1366×768 屏默认 1280×680，最小 860×560）。 |
 | Minecraft Java 原版安装 | ✅ 可用（v0.1 已验证） | 从版本清单选择正式版/快照，解析平台规则，下载客户端、库、资源索引与 5000+ 资源对象；支持旧格式 native jar 解压。官方源路径已在上一里程碑验证。 |
 | 离线账户 | ✅ 可用 | 3–16 位玩家名，本地生成 UUID v3（`OfflinePlayer:<name>`），可多账户切换。 |
 | 启动游戏 | ✅ 可用 | C++ 核心构建 JVM/游戏参数，校验 Java 主版本，独立进程启动，日志重定向到启动器数据目录。 |
@@ -70,7 +70,7 @@ Dopllon 目前聚焦 **Minecraft: Java Edition**：一键安装原版、实例�
 | 下载源 | ✅ 设置与路由已验证 | 设置中可切换 Mojang 官方源与 BMCLAPI 镜像；设置页集成测试与 URL 重写单元测试通过。所有文件仍必须通过 Mojang 元数据中的 SHA-1 与大小校验；真实使用 BMCLAPI 完成整套安装仍待验证。 |
 | 游戏下载目录 | ✅ 目录选择已验证 | 可用系统目录选择器选择后续安装的游戏根目录，只改变之后的安装位置，不移动已有实例；设置页集成测试与路径单元测试通过。更改目录后的全新安装仍待真实验证。 |
 | 版本隔离 | ✅ 布局与设置已验证 | 新安装默认把游戏目录放在 `<游戏根目录>/versions/<versionId>/.minecraft/`（与 HMCL/PCL 的手动安装布局一致），隔离存档、配置与 mod；`libraries/`、`assets/` 与版本文件继续共享。旧 v0.1 记录保持原来的记录路径；新隔离实例的完整下载/启动仍待真实验证。 |
-| 每实例设置 | ✅ 本轮已验证 | 游戏库/开始页的实例行有设置按钮：每个实例可单独覆盖内存（512–65536 MB）、Java 运行时、工作目录（自定义游戏目录）和隔离方式；也可在文件管理器中打开实例目录。设置保存在 `installed.json` 的 `launchOptions` 中；修改不移动或删除已有存档。 |
+| 每实例设置 | ✅ 本轮已验证 | 开始页的实例行有文件夹与设置按钮：每个实例可单独覆盖内存（512–65536 MB）、Java 运行时、工作目录（自定义游戏目录）和隔离方式；可在文件管理器中打开实例目录或查看最新日志。设置保存在 `installed.json` 的 `launchOptions` 中；修改不移动或删除已有存档。 |
 | 跨卷安装修复 | ✅ 本轮已验证 | 暂存文件改为在目标文件同目录创建/校验/发布，避免 Windows `MoveFileExW` 跨卷 17 错误；C++ 发布层对跨卷返回 `ERROR_NOT_SAME_DEVICE` 时回退为不覆盖的 `CopyFileW` 复制再删除源，工厂测试与 Dart 跨卷测试通过。 |
 | 性能与启动设置 | ✅ 本轮已验证 | 内存上限扩到 64 GB（滑块 + 数值输入）；GC（G1/ZGC/Serial）、大页内存、窗口宽高（`--width`/`--height`）、全屏（`--fullscreen`）、启动前确认、退出提醒；下载并发 1–32、每文件重试 0–8、登录方式（浏览器/设备码）立即生效；另有 `glClearLauncher` 高级项。 |
 | 中英双语 | ✅ 本轮已验证 | 完整英文/简体中文界面与语言切换（设置 → 外观），`system` 跟随平台：中文系统显示中文，其它语言默认英文；可在「设置 → 外观」切换为 English / 简体中文。集成测试捕获英文与中文界面。 |
@@ -201,7 +201,7 @@ flutter test
 本轮实际结果：C++ **462 checks / 0 failures**（新增跨卷发布用例）；Dart/Flutter
 单元测试 **62 项全部通过**（`flutter test --concurrency=1`，包含回环 OAuth、语言与
 性能字段、每实例选项、跨卷发布等新增用例）；`flutter analyze` 无问题；Windows UI
-集成测试通过并真实启动游戏，导出 **11 张截图**（含英文与中文首页、性能设置、每实例设置、下载页与本地 Mod 管理）。
+集成测试通过并真实启动游戏，导出 **10 张截图**（含英文与中文首页、性能设置、每实例设置、下载页与本地 Mod 管理）。
 Windows Release 构建与详细命令见 [验证记录](docs/verification.md)。上一里程碑
 （v0.1.0）的 457 checks / 13 项 Dart 测试仍作为历史基线保留。
 
@@ -370,7 +370,7 @@ The current milestone adds:
 
 Verification this round: `flutter analyze` clean; 62 Dart/Flutter unit tests
 passing (`--concurrency=1`); C++ 462 checks / 0 failures; Windows integration
-flow passing with real launch and 11 screenshots (English, Chinese, per-instance settings, downloads, local mods). Real
+flow passing with real launch and 10 screenshots (English, Chinese, per-instance settings, downloads, local mods). Real
 online sign-in, a full BMCLAPI install and a real cross-volume large install
 still need end-to-end checks. Windows is the only verified desktop platform.
 Mod management remains on the roadmap. Licensed under LGPL-3.0-or-later.

@@ -19,11 +19,9 @@ import '../widgets/minecraft_visuals.dart';
 
 extension _SettingsSectionStrings on SettingsSection {
   String labelFor(AppStrings strings) => switch (this) {
-    SettingsSection.java => strings.javaSection,
     SettingsSection.game => strings.gameSection,
     SettingsSection.downloads => strings.downloadsSection,
     SettingsSection.performance => strings.performanceSection,
-    SettingsSection.general => strings.generalSection,
     SettingsSection.appearance => strings.appearanceSection,
     SettingsSection.about => strings.aboutSection,
   };
@@ -46,11 +44,11 @@ class SettingsPage extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final strings = AppStrings.resolve(controller.settings.language);
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(32, 24, 32, 48),
+      padding: const EdgeInsets.fromLTRB(32, 4, 32, 48),
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1080),
+          constraints: const BoxConstraints(maxWidth: 1100),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -75,21 +73,31 @@ class SettingsPage extends StatelessWidget {
               ),
               const SizedBox(height: 20),
               switch (section) {
-                SettingsSection.java => _JavaSection(controller: controller),
-                SettingsSection.game => _GameSection(controller: controller),
+                SettingsSection.game => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _GameSection(controller: controller),
+                    const SizedBox(height: 14),
+                    _JavaSection(controller: controller),
+                  ],
+                ),
                 SettingsSection.downloads => _DownloadsSection(
                   controller: controller,
                 ),
                 SettingsSection.performance => _PerformanceSection(
                   controller: controller,
                 ),
-                SettingsSection.general => _GeneralSection(
-                  controller: controller,
-                ),
                 SettingsSection.appearance => _AppearanceSection(
                   controller: controller,
                 ),
-                SettingsSection.about => const _AboutSection(),
+                SettingsSection.about => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _GeneralSection(controller: controller),
+                    const SizedBox(height: 14),
+                    const _AboutSection(),
+                  ],
+                ),
               },
               const SizedBox(height: 8),
               Text(
@@ -137,23 +145,25 @@ class _JavaSection extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const BrandIconTile(brand: 'java', size: 48, iconSize: 28),
-                    const SizedBox(width: 14),
+                    const BrandIcon('java', size: 20),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             strings.javaRuntimeTitle,
-                            style: text.headlineSmall?.copyWith(
+                            style: text.titleMedium?.copyWith(
                               color: scheme.onSurface,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             strings.javaRuntimeSubtitle,
-                            style: text.bodyMedium?.copyWith(
+                            style: text.bodySmall?.copyWith(
                               color: scheme.onSurfaceVariant,
+                              height: 1.4,
                             ),
                           ),
                         ],
@@ -294,7 +304,6 @@ class _GameSection extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final strings = AppStrings.resolve(controller.settings.language);
-    final settings = controller.settings;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -314,11 +323,6 @@ class _GameSection extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 strings.gameMoreInPerformance,
-                style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                '${settings.jvmGc.flag} · ${settings.maxDownloadConcurrency} ${strings.downloadsSection}',
                 style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
               ),
             ],
@@ -1398,34 +1402,30 @@ class _SettingHeading extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    return Row(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        CircleAvatar(
-          radius: 24,
-          backgroundColor: scheme.secondaryContainer,
-          child: Icon(icon, color: scheme.onSecondaryContainer),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
+        Row(
+          children: [
+            Icon(icon, size: 19, color: scheme.onSurfaceVariant),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
                 title,
-                style: text.titleLarge?.copyWith(
+                style: text.titleMedium?.copyWith(
                   color: scheme.onSurface,
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              const SizedBox(height: 3),
-              Text(
-                subtitle,
-                style: text.bodyMedium?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-            ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          subtitle,
+          style: text.bodySmall?.copyWith(
+            color: scheme.onSurfaceVariant,
+            height: 1.4,
           ),
         ),
       ],

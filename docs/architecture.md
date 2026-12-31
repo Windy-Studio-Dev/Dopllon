@@ -347,14 +347,14 @@ POSIX 分支为 `pipe` + 两次 `fork` + `setsid`，孙进程重定向 stdin/std
   Credential Manager 读写、覆盖与删除）；`test/download_manager_test.dart` 使用本地 HTTP
   服务与真实 `dopllon_core.dll`，覆盖下载→校验→发布、重复跳过、已有文件冲突、坏摘要
   不落目标、路径穿越、不同卷的目标（共 5 项）。本轮 Dart/Flutter 测试合计 **62 项**。
-  `integration_test/app_smoke_test.dart` 驱动真实桌面应用走账户→首页→游戏库→每实例
-  设置→模组→设置（含下载、性能）→切换中文并检查首页/账户页→启动的流程，并导出 11 张
+  `integration_test/app_smoke_test.dart` 驱动真实桌面应用走账户→首页→每实例
+  设置→下载页→模组→设置（含下载、性能）→切换中文并检查首页/账户页→启动的流程，并导出 10 张
   UI 截图（需预置冒烟实例与 Java）。
 - **真实冒烟**：`tool/smoke_minecraft.dart --install-only` 在独立数据目录完整下载当前
   正式版 26.4.1（5483 个受管文件、约 618 MB），`--launch-only` 以离线账户启动独立
   Java 进程。具体结果与限制见 `docs/verification.md`。
-- **界面**：本轮集成流程从真实 Windows 应用走账户→首页（含玩家皮肤档案）→游戏库→
-  每实例设置→模组→设置（Java / 下载 / 性能 / 通用 / 外观）→切中文（断言中文首页、
+- **界面**：本轮集成流程从真实 Windows 应用走账户→首页（含玩家皮肤档案）→每实例
+  设置→下载页→模组→设置（游戏/Java、下载、性能、外观）→切中文（断言中文首页、
   账户页且没有遗留英文标签）→启动，并导出十张截图。界面与图标规则见 `docs/design.md`。
 
 ## 12. 当前已知缺口
@@ -386,11 +386,12 @@ Minecraft 文字标志、默认 Steve 皮肤与游戏品牌属于 Mojang Studios
 
 ## 14. 界面层速览
 
-- `lib/src/ui/shell.dart`：参考 HMCL / PCL2-CE 的简洁壳层。白色分组侧栏（Dopllon
-  徽标与名称、GAME / ACCOUNT / LAUNCHER 分类、开始游戏 / 游戏库 / 模组 / 下载 /
-  账户 / 设置、底部当前账户卡），≥1080 px 为 232 px 展开侧栏，窄窗口收缩为 76 px
+- `lib/src/ui/shell.dart`：简洁壳层。白色分组侧栏（Dopllon 徽标与名称、GAME /
+  LAUNCHER 分类、开始游戏 / 下载 / 模组 / 设置、底部当前账户卡进入账户页），
+  ≥1080 px 为 232 px 展开侧栏，窄窗口收缩为 76 px
   图标栏；右侧是 42 px 干净标题栏（空白拖动区、主题/帮助与窗口按钮），下方直接是
-  纯 `surface` 背景，没有页面光晕。之前的“概览”页因与开始页重复而删除。
+  纯 `surface` 背景，没有页面光晕。与开始页重复的“概览”和“游戏库”已删除；
+  账户也不占侧栏导航项。
 - `lib/src/ui/theme.dart`：以海洋蓝 `0xFF1469E8` 为唯一强调色，`primaryContainer`
   用极浅蓝；其余是中性灰蓝 surface / outline。不启用 vibrant，不使用紫/粉装饰色。
   卡片 16 px、输入 8 px、对话框 16 px、按钮 10 px 圆角；没有装饰性渐变或彩色阴影。
@@ -410,12 +411,14 @@ Minecraft 文字标志、默认 Steve 皮肤与游戏品牌属于 Mojang Studios
   内（1366×768 屏默认 1280×680，最小 860×560），避免旧 1360×860 窗口超出笔记本屏幕。
 - `lib/src/ui/theme.dart` 的 `buildDopllonTheme` 接受界面语言：Windows 上中文用
   `Microsoft YaHei UI`、英文用 `Segoe UI`；并保留 `Microsoft YaHei` 回退。
-- `lib/src/ui/pages/settings_page.dart`：M3 分区设置页（Java、游戏、下载、性能、通用、
-  外观、关于）；“下载”分区提供官方源 / BMCLAPI 分段切换、系统目录选择、恢复默认与
+- `lib/src/ui/pages/settings_page.dart`：设置合并为 5 个分区：游戏（内存 + Java）、
+  下载、性能、外观、关于（数据位置 + 关于）；“下载”分区提供官方源 / BMCLAPI 分段
+  切换、系统目录选择、恢复默认与
   版本隔离开关；“性能”分区提供 GC、大页、窗口大小、全屏、启动确认、退出提醒、下载
   并发/重试、Microsoft 登录方式与语言入口，并标明作用范围。
 - `lib/src/ui/instance_dialog.dart`：每实例设置对话框（内存、Java、工作目录、隔离方式、
-  打开游戏文件夹），通过 `LauncherController.updateInstanceOptions` 原子保存。
+  打开游戏文件夹、查看最新日志），通过 `LauncherController.updateInstanceOptions`
+  原子保存。开始页的实例行还直接提供文件夹按钮。
 - `lib/src/ui/pages/accounts_page.dart`、`lib/src/ui/dialogs.dart`：账户页与各登录 /
   离线账户 / 版本选择 / Java 路径对话框，包含 Microsoft 回环浏览器一键登录（默认）、
   设备代码回退（打开浏览器、复制代码、取消/超时/错误）、皮肤站 Yggdrasil 表单，以及

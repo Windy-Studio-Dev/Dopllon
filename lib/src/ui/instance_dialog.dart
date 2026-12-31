@@ -179,6 +179,53 @@ class _InstanceSettingsDialogState extends State<_InstanceSettingsDialog> {
     }
   }
 
+  Future<void> _openLatestLog() async {
+    final strings = AppStrings.resolve(widget.controller.settings.language);
+    try {
+      final directory = widget.controller.paths.logsDir;
+      if (!await directory.exists()) {
+        if (mounted) {
+          showAppSnackBar(context, strings.instanceNoLog);
+        }
+        return;
+      }
+      File? latest;
+      var latestModified = DateTime.fromMillisecondsSinceEpoch(0);
+      final prefix = 'game-${widget.instance.versionId}-';
+      await for (final entity in directory.list(followLinks: false)) {
+        if (entity is! File) {
+          continue;
+        }
+        final name = p.basename(entity.path);
+        if (!name.startsWith(prefix) || !name.endsWith('.log')) {
+          continue;
+        }
+        final modified = (await entity.stat()).modified;
+        if (latest == null || modified.isAfter(latestModified)) {
+          latest = entity;
+          latestModified = modified;
+        }
+      }
+      if (latest == null) {
+        if (mounted) {
+          showAppSnackBar(context, strings.instanceNoLog);
+        }
+        return;
+      }
+      if (Platform.isWindows) {
+        await Process.start('notepad.exe', [latest.path]);
+      } else if (Platform.isMacOS) {
+        await Process.start('open', ['-t', latest.path]);
+      } else if (Platform.isLinux) {
+        await Process.start('xdg-open', [latest.path]);
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() => _error = describeError(error));
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.resolve(widget.controller.settings.language);
@@ -291,6 +338,12 @@ class _InstanceSettingsDialogState extends State<_InstanceSettingsDialog> {
                   onPressed: () => _openGameDirectory(effectiveDir),
                   icon: const Icon(Icons.open_in_new, size: 18),
                   label: Text(strings.openFolder),
+                ),
+                OutlinedButton.icon(
+                  key: const ValueKey('instance-open-log'),
+                  onPressed: _saving ? null : _openLatestLog,
+                  icon: const Icon(Icons.description_outlined, size: 18),
+                  label: Text(strings.instanceOpenLog),
                 ),
               ],
             ),

@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // Copyright (C) 2026 Windy Studio contributors
 
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 
+import '../../error_text.dart';
 import '../../l10n/app_strings.dart';
 import '../../state/launcher_controller.dart';
 import '../dialogs.dart';
@@ -44,7 +47,7 @@ class HomePage extends StatelessWidget {
     return strings.greetingLoading(account.name);
   }
 
-  void _goSettings([SettingsSection section = SettingsSection.java]) {
+  void _goSettings([SettingsSection section = SettingsSection.game]) {
     final open = onOpenSettings;
     if (open != null) {
       open(section);
@@ -71,7 +74,7 @@ class HomePage extends StatelessWidget {
               const SizedBox(height: 18),
               _LaunchCard(
                 controller: controller,
-                onOpenSettings: () => _goSettings(SettingsSection.java),
+                onOpenSettings: () => _goSettings(SettingsSection.game),
               ),
               if (controller.running != null) ...[
                 const SizedBox(height: 10),
@@ -174,6 +177,10 @@ class HomePage extends StatelessWidget {
                             controller,
                             instance.versionId,
                           ),
+                          onOpenFolder: () => _openInstanceFolder(
+                            context,
+                            controller.resolvedGameDir(instance),
+                          ),
                         ),
                       ),
                   ],
@@ -183,6 +190,28 @@ class HomePage extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+Future<void> _openInstanceFolder(BuildContext context, String path) async {
+  try {
+    final directory = Directory(path);
+    if (!await directory.exists()) {
+      await directory.create(recursive: true);
+    }
+    if (Platform.isWindows) {
+      await Process.start('explorer.exe', [
+        directory.path,
+      ], mode: ProcessStartMode.detached);
+    } else if (Platform.isMacOS) {
+      await Process.start('open', [directory.path]);
+    } else if (Platform.isLinux) {
+      await Process.start('xdg-open', [directory.path]);
+    }
+  } catch (error) {
+    if (context.mounted) {
+      showAppSnackBar(context, describeError(error), error: true);
+    }
   }
 }
 
@@ -707,7 +736,7 @@ class _EnvironmentCard extends StatelessWidget {
               detail: java == null
                   ? null
                   : '${strings.javaSourceLabel(java.source)} · ${java.version}',
-              onTap: () => onOpen(SettingsSection.java),
+              onTap: () => onOpen(SettingsSection.game),
             ),
             _EnvironmentRow(
               leading: Icon(

@@ -13,7 +13,6 @@ import '../state/launcher_controller.dart';
 import 'pages/accounts_page.dart';
 import 'pages/download_page.dart';
 import 'pages/home_page.dart';
-import 'pages/library_page.dart';
 import 'pages/mods_page.dart';
 import 'pages/settings_page.dart';
 import 'settings_sections.dart';
@@ -32,7 +31,7 @@ class DopllonShell extends StatefulWidget {
 class _DopllonShellState extends State<DopllonShell> {
   // 0 play/home, 1 library, 2 mods, 3 accounts, 4 settings.
   int _index = 0;
-  SettingsSection _settingsSection = SettingsSection.java;
+  SettingsSection _settingsSection = SettingsSection.game;
 
   void _selectIndex(int index) {
     if (index == _index || index < 0 || index > 5) {
@@ -102,11 +101,7 @@ class _DopllonShellState extends State<DopllonShell> {
                               onNavigate: _selectIndex,
                               onOpenSettings: _openSettings,
                             ),
-                            LibraryPage(
-                              controller: controller,
-                              onNavigate: _selectIndex,
-                              onInstallNew: () => _selectIndex(5),
-                            ),
+                            const SizedBox.shrink(), // index 1 kept for stable routing
                             ModsPage(controller: controller),
                             AccountsPage(controller: controller),
                             SettingsPage(
@@ -157,16 +152,22 @@ class _Sidebar extends StatelessWidget {
     final account = controller.activeAccount;
     final entries = [
       (
+        index: 0,
+        key: 'nav-home',
         label: strings.home,
         icon: Icons.play_arrow_outlined,
         selectedIcon: Icons.play_arrow_rounded,
       ),
       (
-        label: strings.library,
-        icon: Icons.view_list_outlined,
-        selectedIcon: Icons.view_list_rounded,
+        index: 5,
+        key: 'nav-download',
+        label: strings.downloadsSection,
+        icon: Icons.file_download_outlined,
+        selectedIcon: Icons.file_download_rounded,
       ),
       (
+        index: 2,
+        key: 'nav-mods',
         label: strings.mods,
         icon: Icons.extension_outlined,
         selectedIcon: Icons.extension_rounded,
@@ -207,37 +208,16 @@ class _Sidebar extends StatelessWidget {
             const SizedBox(height: 4),
           for (var i = 0; i < entries.length; i++)
             _SidebarDestination(
-              key: ValueKey(['nav-home', 'nav-library', 'nav-mods'][i]),
+              key: ValueKey(entries[i].key),
               icon: entries[i].icon,
               selectedIcon: entries[i].selectedIcon,
               label: entries[i].label,
               extended: extended,
-              selected: selectedIndex == i,
-              onTap: () => onSelect(i),
-              showRunningDot: i == 0 && controller.hasRunningGame,
+              selected: selectedIndex == entries[i].index,
+              onTap: () => onSelect(entries[i].index),
+              showRunningDot:
+                  entries[i].index == 0 && controller.hasRunningGame,
             ),
-          _SidebarDestination(
-            key: const ValueKey('nav-download'),
-            icon: Icons.file_download_outlined,
-            selectedIcon: Icons.file_download_rounded,
-            label: strings.downloadsSection,
-            extended: extended,
-            selected: selectedIndex == 5,
-            onTap: () => onSelect(5),
-          ),
-          if (extended)
-            _SidebarGroupLabel(strings.navGroupAccount)
-          else
-            const SizedBox(height: 6),
-          _SidebarDestination(
-            key: const ValueKey('nav-accounts'),
-            icon: Icons.person_outline_rounded,
-            selectedIcon: Icons.person_rounded,
-            label: strings.accounts,
-            extended: extended,
-            selected: selectedIndex == 3,
-            onTap: () => onSelect(3),
-          ),
           if (extended)
             _SidebarGroupLabel(strings.navGroupLauncher)
           else
@@ -257,6 +237,7 @@ class _Sidebar extends StatelessWidget {
               padding: EdgeInsets.symmetric(horizontal: extended ? 12 : 8),
               child: extended
                   ? OutlinedButton.icon(
+                      key: const ValueKey('sidebar-account'),
                       onPressed: () => onSelect(3),
                       icon: const Icon(
                         Icons.person_add_alt_1_outlined,
@@ -269,6 +250,7 @@ class _Sidebar extends StatelessWidget {
                       ),
                     )
                   : IconButton(
+                      key: const ValueKey('sidebar-account'),
                       tooltip: strings.addAccount,
                       onPressed: () => onSelect(3),
                       icon: const Icon(Icons.person_add_alt_1_outlined),

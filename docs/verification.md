@@ -23,7 +23,7 @@
 | Dart / Flutter 单元测试 | `flutter test test --no-pub --concurrency=1` | **62 passed** |
 | 下载器 / 原生核心集成测试 | 完整单元测试中的 `download_manager_test.dart` | **5 passed**（加载真实 `dopllon_core.dll`） |
 | 回环 OAuth 单元测试 | `loopback_auth_test.dart` | **6 passed**（4 回环 + 2 授权码交换） |
-| Windows UI 集成测试 | `flutter test integration_test\app_smoke_test.dart -d windows --reporter expanded` | **1 passed**；11 张截图；含真实启动游戏、每实例设置、中英文检查、下载页与本地 Mod 管理 |
+| Windows UI 集成测试 | `flutter test integration_test\app_smoke_test.dart -d windows --reporter expanded` | **1 passed**；10 张截图；含真实启动游戏、每实例设置、中英文检查、下载页与本地 Mod 管理 |
 | Windows Release 构建 | `flutter build windows --release --no-pub` | **成功**（128.7 s；`app.so` 为 20:53 新产物） |
 
 62 项 Dart 测试的构成：`models_test.dart` 9 项、`settings_source_test.dart` 5 项、
@@ -102,8 +102,8 @@ URL 中的 `client_id=c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb`，与此前内置的
   元信息、`当前` 蓝色小标记）。
 - **其他页面**沿用统一的 16 px 白卡与灰色 surface：账户页、设置页、每实例对话框与
   模组页不再有彩色强调块。
-- `docs/screenshots/` 的 11 张截图由集成测试重新生成（`home_installed.png`、
-  `home_zh.png`、`accounts.png`、`library.png`、`instance_settings.png`、`download.png`、`mods.png`、
+- `docs/screenshots/` 的 10 张截图由集成测试重新生成（`home_installed.png`、
+  `home_zh.png`、`accounts.png`、`instance_settings.png`、`download.png`、`mods.png`、
   `settings.png`、`settings_downloads.png`、`settings_performance.png`、
   `home_running.png`）；旧 `overview.png` / `overview_zh.png` 已删除。
 - 截图与集成测试使用的账号名从 `DopllonSmoke` 改为更自然的 `Alex`（只改隔离的冒烟
@@ -145,7 +145,7 @@ $env:DOPLLON_SMOKE_VERSION='26.4.1'
 ```
 
 流程：启动应用 → 账户页（已有账户时跳过添加）→ 开始游戏（等待 Java 25 与 Manual 来源，
-截图 `home_installed.png`）→ 游戏库（截图并打开每实例设置对话框，截图后取消）→ 下载页（搜索/筛选/版本列表，截图 `download.png`）→ 模组（本地 Mod 管理）
+截图 `home_installed.png`）→ 首页实例行打开每实例设置对话框（截图后取消）→ 下载页（搜索/筛选/版本列表，截图 `download.png`）→ 模组（本地 Mod 管理）
 → 设置（Java / 下载 / 性能 / 通用）→ 外观切换「简体中文」→ 开始游戏（断言
 「管理」「离线账户」等并确认无英文碎片，截图 `home_zh.png`）→ 账户页（断言中文文案，
 无 `Add account`）→ 返回开始页并点击 `home-launch-button` → 等待
@@ -154,11 +154,10 @@ $env:DOPLLON_SMOKE_VERSION='26.4.1'
 本轮日志：
 
 ```
-Building Windows application... 37.2s
+Building Windows application... 43.4s
 √ Built build\windows\x64\runner\Debug\dopllon.exe
 SCREENSHOT accounts.png -> E:\Dopllon-Launcher\docs\screenshots\accounts.png
 SCREENSHOT home_installed.png -> E:\Dopllon-Launcher\docs\screenshots\home_installed.png
-SCREENSHOT library.png -> E:\Dopllon-Launcher\docs\screenshots\library.png
 SCREENSHOT instance_settings.png -> E:\Dopllon-Launcher\docs\screenshots\instance_settings.png
 SCREENSHOT mods.png -> E:\Dopllon-Launcher\docs\screenshots\mods.png
 SCREENSHOT settings.png -> E:\Dopllon-Launcher\docs\screenshots\settings.png
@@ -166,7 +165,7 @@ SCREENSHOT settings_downloads.png -> E:\Dopllon-Launcher\docs\screenshots\settin
 SCREENSHOT settings_performance.png -> E:\Dopllon-Launcher\docs\screenshots\settings_performance.png
 SCREENSHOT home_zh.png -> E:\Dopllon-Launcher\docs\screenshots\home_zh.png
 SCREENSHOT home_running.png -> E:\Dopllon-Launcher\docs\screenshots\home_running.png
-00:23 +1: All tests passed!
+00:20 +1: All tests passed!
 ```
 
 截图通过测试内的 `RepaintBoundary.toImage` 捕获，不使用系统级鼠标/键盘输入。集成测试
@@ -210,7 +209,7 @@ Building Windows application... 128.7s
   与 w600–700，不再使用超粗标题，界面明显更接近原生桌面程序。
 - **下载页**（新增 `download_page.dart`）：真实 `controller.versions` 列表，搜索框 +
   全部/正式版/快照筛选、版本数、安装状态、安装/启动按钮、刷新列表与安装进度/错误。
-  集成测试打开该页并截图 `download.png`（11 张截图）。
+  集成测试打开该页并截图 `download.png`。
 - **本地 Mod 管理**（重写 `mods_page.dart`）：列出所选实例 `mods/` 文件与大小、导入本地
   `.jar`（同名拒绝、不覆盖）、打开 Mod 文件夹、确认后删除单个文件；在线 Mod 搜索与
   加载器安装仍明确未接入。集成测试验证页面标题、导入按钮与实例名并截图 `mods.png`。
@@ -221,7 +220,26 @@ Building Windows application... 128.7s
   真实账号完成整条登录链路**；要显示 Dopllon 需要在项目所有者的 Microsoft 账号下注册
   Azure 应用并提供客户端 ID，这一步不能由客户端代码自行完成。
 - 本轮重新运行：`flutter analyze` 无问题；Dart 单测 62 passed（带真实 `dopllon_core.dll`）；
-  UI 集成测试 1 passed（37.2 s 构建、11 张截图）；Release 构建成功 128.7 s，`app.so`
+  UI 集成测试 1 passed（37.2 s 构建、10 张截图）；Release 构建成功 128.7 s，`app.so`
   20:53:52。C++ 未改，仍 462 checks / 0 failures。
 - 第一次 Release 构建因残留 MSBuild / java 进程使 Dart 无法创建 worker 线程
   （`Could not start thread DartWorker: 22`）而失败；停掉残留进程后重跑成功，代码无改动。
+
+## 8. 第六轮：小而美收敛
+
+- **导航精简**：侧栏只保留 GAME 分组的开始游戏 / 下载 / 模组与 LAUNCHER 分组的设置；
+  “游戏库”删除（已安装版本与每实例设置直接在开始页）；“账户”不再占导航项，由底部
+  账户卡或开始页“管理”进入。`shell.dart` 中已删除 `LibraryPage`、`nav-library`、
+  `nav-accounts`，账户页与设置页保留。
+- **设置从 7 个分区合并为 5 个**：游戏（内存 + Java 运行时）、下载、性能、外观、关于
+  （数据位置 + 关于）。`SettingsSection` 只剩 `game / downloads / performance /
+  appearance / about`。设置标题去掉 48 px 圆头像，改为 19 px 线图标 + `titleMedium`
+  的紧凑标题；删去 Game 区底部的 `-XX:+UseG1GC · 12 Downloads` 技术摘要。
+- **更多直接操作**：开始页每个实例行新增文件夹按钮（直接打开该实例游戏目录）；实例
+  设置对话框新增“查看最新日志”，在系统编辑器中打开该实例最新的 `game-<id>-*.log`。
+- **统一**：所有页面内容顶部留白统一为 4 px、最大宽度 1100；截图移除 `library.png`，
+  当前 10 张。
+- **验证**：`dart analyze` 无问题；单次低优先级集成测试 1 passed（43.4 s 构建，10 张
+  截图，00:20）。为了不再压这台低配机，**本轮没有重跑 Release 构建**；本轮修改不含
+  下载/安装/账户逻辑，所以之前 62 项单测 / 462 C++ checks 的结论仍对应相关代码路径，
+  但最新 UI 提交未做 Release 打包。

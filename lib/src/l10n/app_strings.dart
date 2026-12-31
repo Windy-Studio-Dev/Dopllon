@@ -526,6 +526,9 @@ class AppStrings {
     '开启：存档与 mod 放在独立实例目录；关闭：与游戏根目录共享',
   );
   String get applyInstance => _pick('Save instance settings', '保存实例设置');
+  String get instanceOpenLog => _pick('Open latest log', '查看最新日志');
+  String get instanceNoLog =>
+      _pick('No game log for this instance yet.', '这个实例还没有游戏日志。');
 
   // Misc.
   String get bytesUnit => _pick('B', 'B');

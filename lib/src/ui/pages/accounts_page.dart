@@ -88,11 +88,11 @@ class AccountsPage extends StatelessWidget {
     final accounts = controller.accounts.accounts;
     final isBrowser = controller.settings.loginMode == LoginMode.browser;
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(32, 24, 32, 48),
+      padding: const EdgeInsets.fromLTRB(32, 4, 32, 48),
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1180),
+          constraints: const BoxConstraints(maxWidth: 1100),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

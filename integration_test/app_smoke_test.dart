@@ -68,7 +68,7 @@ void main() {
   );
 
   testWidgets(
-    'play, accounts, library, instance settings, mods, settings, language and launch flow',
+    'play, accounts, instance settings, downloads, mods, settings, language and launch flow',
     (tester) async {
       await app.main();
       await tester.pump();
@@ -83,7 +83,7 @@ void main() {
       expect(tester.takeException(), isNull);
 
       // ---- Accounts: add an offline account through the real dialog.
-      await tester.tap(key('nav-accounts'));
+      await tester.tap(key('sidebar-account'));
       await tester.pump(const Duration(milliseconds: 350));
       await pumpUntil(
         tester,
@@ -140,17 +140,7 @@ void main() {
       await capture(tester, 'home_installed.png');
       expect(tester.takeException(), isNull);
 
-      // ---- Library.
-      await tester.tap(key('nav-library'));
-      await tester.pump(const Duration(milliseconds: 350));
-      await pumpUntil(
-        tester,
-        () => find.text('Minecraft $seedVersion').evaluate().isNotEmpty,
-        description: 'installed instance card',
-      );
-      await capture(tester, 'library.png');
-      expect(tester.takeException(), isNull);
-      // ---- Per-instance settings dialog from the library instance row.
+      // ---- Per-instance settings dialog from the home instance row.
       await tester.tap(key('instance-manage-$seedVersion'));
       await tester.pump(const Duration(milliseconds: 300));
       await pumpUntil(
@@ -200,7 +190,7 @@ void main() {
       await capture(tester, 'mods.png');
       expect(tester.takeException(), isNull);
 
-      // ---- Settings: Java, downloads, performance and general sections.
+      // ---- Settings: game/Java, downloads, performance and appearance.
       await tester.tap(key('nav-settings'));
       await tester.pump(const Duration(milliseconds: 350));
       await pumpUntil(
@@ -247,18 +237,6 @@ void main() {
       );
       await capture(tester, 'settings_performance.png');
       expect(tester.takeException(), isNull);
-      await tester.tap(key('settings-tab-general'));
-      await tester.pump(const Duration(milliseconds: 350));
-      await pumpUntil(
-        tester,
-        () => find
-            .text(stringsFor(tester).dataLocationTitle)
-            .evaluate()
-            .isNotEmpty,
-        description: 'general settings section',
-      );
-      expect(tester.takeException(), isNull);
-
       // ---- Switch to Chinese, verify the whole visible UI is localized and
       // capture the Chinese start page.
       await tester.tap(key('settings-tab-appearance'));
@@ -299,7 +277,7 @@ void main() {
       expect(tester.takeException(), isNull);
       // The accounts page must also switch completely, with no leftover
       // English labels from the old hard-coded profile widgets.
-      await tester.tap(key('nav-accounts'));
+      await tester.tap(key('sidebar-account'));
       await tester.pump(const Duration(milliseconds: 350));
       await pumpUntil(
         tester,

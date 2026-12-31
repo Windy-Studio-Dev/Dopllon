@@ -115,6 +115,7 @@ class InstanceRow extends StatelessWidget {
     required this.onPlay,
     required this.strings,
     this.onManage,
+    this.onOpenFolder,
   });
 
   final InstalledInstance instance;
@@ -122,6 +123,7 @@ class InstanceRow extends StatelessWidget {
   final bool isTarget;
   final VoidCallback onPlay;
   final VoidCallback? onManage;
+  final VoidCallback? onOpenFolder;
   final AppStrings strings;
 
   @override
@@ -228,6 +230,13 @@ class InstanceRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 6),
+            if (onOpenFolder != null)
+              IconButton(
+                key: ValueKey('instance-folder-${instance.versionId}'),
+                tooltip: strings.openFolder,
+                onPressed: onOpenFolder,
+                icon: const Icon(Icons.folder_open_outlined, size: 19),
+              ),
             if (onManage != null)
               IconButton(
                 key: ValueKey('instance-manage-${instance.versionId}'),
